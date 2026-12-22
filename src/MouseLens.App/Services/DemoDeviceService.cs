@@ -44,7 +44,7 @@ public sealed class DemoDeviceService : IDeviceService
         {
             Id = "3554:FA07", VendorId = 0x3554, ProductId = 0xFA07,
             Brand = "Compx / VGN", Model = "HID Mouse (3554:FA07)", ConnectionType = "USB",
-            ProtocolName = "通用 HID（只读/实测模式）", StatusNote = "未匹配私有协议：可在「实测校准」中测量回报率与真实 DPI"
+            ProtocolName = "通用 HID（只读/实测模式）", StatusNote = "未匹配私有协议：只读识别；可在「实测」页检测回报率与微动双击"
         });
     }
 

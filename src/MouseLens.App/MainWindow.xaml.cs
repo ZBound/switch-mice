@@ -16,7 +16,6 @@ namespace MouseLens.App;
 /// </summary>
 public partial class MainWindow : Window
 {
-    private const int WM_INPUT = 0x00FF;
     private const int WM_DEVICECHANGE = 0x0219;
     private const int DBT_DEVNODES_CHANGED = 0x0007;
     private const int DBT_DEVICEARRIVAL = 0x8000;
@@ -37,6 +36,10 @@ public partial class MainWindow : Window
         DataContext = vm;
         SourceInitialized += OnSourceInitialized;
         StateChanged += (_, _) => SyncWindowState();
+        // The lab counts raw input from every mouse; clicks made in other windows must not count.
+        Activated += (_, _) => _vm.Lab.SetWindowActive(true);
+        Deactivated += (_, _) => _vm.Lab.SetWindowActive(false);
+        Closed += (_, _) => _vm.Lab.Dispose();
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -54,7 +57,7 @@ public partial class MainWindow : Window
         }
 
         HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
-        _vm.Lab.Attach(hwnd);
+        _vm.Lab.SetWindowActive(IsActive); // a window opened in the background gets no Activated
         SyncWindowState();
     }
 
@@ -62,11 +65,7 @@ public partial class MainWindow : Window
     {
         if (_micaOn) WindowEffects.KeepNativeCaptionHidden(msg, wParam, lParam);
 
-        if (msg == WM_INPUT)
-        {
-            _vm.Lab.ProcessInput(msg, lParam);
-        }
-        else if (msg == WM_DEVICECHANGE)
+        if (msg == WM_DEVICECHANGE)
         {
             int evt = wParam.ToInt32();
             if (evt is DBT_DEVNODES_CHANGED or DBT_DEVICEARRIVAL or DBT_DEVICEREMOVECOMPLETE)
@@ -97,18 +96,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Space starts / stops distance counting without moving the mouse to a button.
-        if (e.Key == Key.Space && _vm.IsLabTab && !typing && Keyboard.Modifiers == ModifierKeys.None)
-        {
-            if (!e.IsRepeat) _vm.Lab.ToggleCounting();
-            e.Handled = true;
-            return;
-        }
-
         if (e.Key == Key.Escape && !typing)
         {
-            if (_vm.IsLabTab && _vm.Lab.IsCounting) _vm.Lab.CancelCounting();
-            else if (_vm.Toast.IsOpen) _vm.Toast.Dismiss();
+            if (_vm.Toast.IsOpen) _vm.Toast.Dismiss();
             else Keyboard.ClearFocus();
             e.Handled = true;
             return;

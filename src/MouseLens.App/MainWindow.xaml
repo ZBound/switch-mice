@@ -83,7 +83,7 @@
                          WindowChrome.IsHitTestVisibleInChrome="True"
                          SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
                 <ListBoxItem Content="设备" ToolTip="已连接的鼠标 (Ctrl+1)" Padding="16,4" />
-                <ListBoxItem Content="实测校准" ToolTip="Raw Input 回报率 / 真实 DPI 实测 (Ctrl+2)" Padding="16,4" />
+                <ListBoxItem Content="实测" ToolTip="Raw Input 回报率与微动双击检测 (Ctrl+2)" Padding="16,4" />
             </c:Segmented>
 
             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">

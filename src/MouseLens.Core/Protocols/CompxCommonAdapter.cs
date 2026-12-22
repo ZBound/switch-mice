@@ -65,7 +65,7 @@ public sealed class CompxCommonAdapter : IMouseProtocolAdapter
             state.BatteryPercent = resp[6];
             state.IsCharging = resp[7] == 1;
             state.Capabilities |= MouseCapabilities.ReadBattery;
-            state.StatusNote = "公版 HID 电量直读成功（DPI 可在「实测校准」中测量）";
+            state.StatusNote = "公版 HID 电量直读成功；该固件未公开 DPI 读取指令（回报率可在「实测」页检测）";
             return true;
         }
 
@@ -74,7 +74,7 @@ public sealed class CompxCommonAdapter : IMouseProtocolAdapter
 
     public bool TryApplySettings(IReadOnlyList<HidDeviceInfo> interfaces, MouseDeviceState currentState, MouseSettingsPatch patch, out string message)
     {
-        message = "当前公版固件暂不支持免驱写入，请使用实测校准或厂商网页驱动";
+        message = "当前公版固件暂不支持免驱写入，请使用厂商网页驱动";
         return false;
     }
 }

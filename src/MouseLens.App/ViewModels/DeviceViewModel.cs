@@ -344,9 +344,6 @@ public sealed class DeviceViewModel : ObservableObject
         CommitDraftDpi();
     }
 
-    /// <summary>Used by the lab to apply a measured alignment.</summary>
-    public void ApplyDpi(int dpi) => SetDraftAndCommit(dpi);
-
     private void CommitDpiInput()
     {
         if (!int.TryParse(_dpiInput.Trim(), out int v) || v < MinDpi || v > MaxDpi)

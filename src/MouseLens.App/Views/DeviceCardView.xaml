@@ -56,7 +56,7 @@
                     <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Copy}" Size="14" /></MenuItem.Icon>
                 </MenuItem>
                 <Separator />
-                <MenuItem Header="打开实测校准" InputGestureText="Ctrl+2" Command="{Binding OpenLabCommand}">
+                <MenuItem Header="打开实测（回报率 / 双击）" InputGestureText="Ctrl+2" Command="{Binding OpenLabCommand}">
                     <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Target}" Size="14" /></MenuItem.Icon>
                 </MenuItem>
             </ContextMenu>
@@ -359,9 +359,10 @@
                                 <TextBlock Text="复制诊断" Margin="6,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource Btn.Ghost}" Padding="10,4" Margin="8,0,0,0" Command="{Binding OpenLabCommand}">
+                        <Button Style="{StaticResource Btn.Ghost}" Padding="10,4" Margin="8,0,0,0" Command="{Binding OpenLabCommand}"
+                                ToolTip="Raw Input 实测回报率与微动双击">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="去实测校准" VerticalAlignment="Center" />
+                                <TextBlock Text="去实测" VerticalAlignment="Center" />
                                 <c:Icon Data="{StaticResource Icon.ArrowRight}" Size="13" Margin="6,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>

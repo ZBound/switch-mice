@@ -10,96 +10,112 @@
              d:DataContext="{d:DesignInstance vm:LabViewModel}">
 
     <UserControl.Resources>
+        <!-- Large numbers: Ideal layout keeps the 20–32 px digits smooth; tabular so they don't jitter. -->
         <Style x:Key="LabMetric" TargetType="TextBlock" BasedOn="{StaticResource Text.Metric}">
-            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontSize" Value="22" />
             <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
         </Style>
         <Style x:Key="LabUnit" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontCaption}" />
-            <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}" />
+            <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
             <Setter Property="VerticalAlignment" Value="Bottom" />
-            <Setter Property="Margin" Value="4,0,0,3" />
+            <Setter Property="Margin" Value="5,0,0,4" />
         </Style>
+        <Style x:Key="LabCaption" TargetType="TextBlock" BasedOn="{StaticResource Text.Label}">
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+
+        <!-- One press interval; under 80 ms it turns red. -->
+        <DataTemplate x:Key="IntervalChipTemplate" DataType="{x:Type vm:IntervalChip}">
+            <Border x:Name="Chip" CornerRadius="{StaticResource RadiusSmall}" BorderThickness="1" Padding="7,1,7,2" Margin="0,0,6,6"
+                    Background="{StaticResource FillSubtleBrush}" BorderBrush="{StaticResource LineSubtleBrush}">
+                <TextBlock x:Name="ChipText" Text="{Binding Text}" Style="{StaticResource Text.Numeric}"
+                           FontSize="{StaticResource FontSmall}" Foreground="{StaticResource TextSecondaryBrush}" />
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsSuspect}" Value="True">
+                    <Setter TargetName="Chip" Property="Background" Value="{StaticResource DangerSubtleBrush}" />
+                    <Setter TargetName="Chip" Property="BorderBrush" Value="#66F0716B" />
+                    <Setter TargetName="ChipText" Property="Foreground" Value="{StaticResource DangerBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
     </UserControl.Resources>
 
     <ScrollViewer Style="{StaticResource OverlayScroll}">
         <StackPanel Margin="20,8,20,20">
 
-            <!-- ─────────── Controls ─────────── -->
-            <Border Style="{StaticResource Card}" Padding="20,16,20,16">
-                <StackPanel>
-                    <TextBlock Text="Raw Input 实测校准" Style="{StaticResource Text.Title}" />
-                    <TextBlock Style="{StaticResource Text.Label}" TextWrapping="Wrap" Margin="0,6,0,16" LineHeight="19"
-                               Text="任意鼠标免驱通用：晃动即可看到实时 / 峰值回报率。把鼠标沿尺子滑过固定距离，可换算真实物理 DPI；依次测量两只鼠标，还能得到偏差倍率并一键对齐 DPI。" />
-
-                    <WrapPanel VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
-                            <TextBlock Text="滑动距离" Style="{StaticResource Text.Label}" Margin="0,0,8,0" />
-                            <TextBox Style="{StaticResource Input}" Width="56" TextAlignment="Center"
-                                     Text="{Binding DistanceText, UpdateSourceTrigger=PropertyChanged}"
-                                     ui:Skin.HasError="{Binding DistanceInvalid}" ToolTip="0.5 – 200 cm" />
-                            <TextBlock Text="cm" Style="{StaticResource Text.Label}" Margin="6,0,0,0" />
+            <!-- ─────────── Header ─────────── -->
+            <Border Style="{StaticResource Card}" Padding="20,16,16,16">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Ghost}" Content="清零" Padding="12,5"
+                            VerticalAlignment="Top" Command="{Binding ResetCommand}" ToolTip="清空峰值回报率与按键间隔统计" />
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="Raw Input 实测" Style="{StaticResource Text.Title}" />
+                        <TextBlock Style="{StaticResource Text.Label}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="20"
+                                   Text="独立后台线程用 GetRawInputBuffer 批量接收原始输入，界面重绘不会造成 1K–8K 回报率丢帧。快速晃动鼠标测回报率；在下方区域连续单击测试微动是否连击。DPI 以「设备」页的 HID 协议直读为准。" />
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,1,8,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsStatusWarning}" Value="True">
+                                                <Setter Property="Fill" Value="{StaticResource WarningBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
                         </StackPanel>
-
-                        <Button Command="{Binding ToggleCountingCommand}" Padding="12,5" Margin="0,0,8,0">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource Btn.Primary}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsCounting}" Value="True">
-                                            <Setter Property="ui:Skin.Fill" Value="{StaticResource DangerSubtleColor}" />
-                                            <Setter Property="ui:Skin.FillHover" Value="#2EF0716B" />
-                                            <Setter Property="ui:Skin.FillPressed" Value="#14F0716B" />
-                                            <Setter Property="ui:Skin.Stroke" Value="#40F0716B" />
-                                            <Setter Property="ui:Skin.StrokeHover" Value="#66F0716B" />
-                                            <Setter Property="ui:Skin.Text" Value="{StaticResource DangerColor}" />
-                                            <Setter Property="ui:Skin.TextHover" Value="#FFFFA9A4" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding CountButtonText}" VerticalAlignment="Center" />
-                                <Border CornerRadius="{StaticResource RadiusSmall}" BorderThickness="1" Padding="5,0,5,1" Margin="10,0,0,0"
-                                        BorderBrush="#40FFFFFF" VerticalAlignment="Center">
-                                    <TextBlock Text="Space" FontSize="10.5" FontWeight="Normal" />
-                                </Border>
-                            </StackPanel>
-                        </Button>
-
-                        <Button Style="{StaticResource Btn.Ghost}" Content="清零" Padding="12,5" Command="{Binding ResetCommand}"
-                                ToolTip="清空峰值、位移与对比结果" />
-                    </WrapPanel>
-
-                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                        <Ellipse x:Name="CountDot" Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0">
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Setter Property="Fill" Value="{StaticResource TextTertiaryBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsCounting}" Value="True">
-                                            <Setter Property="Fill" Value="{StaticResource DangerBrush}" />
-                                            <DataTrigger.EnterActions>
-                                                <BeginStoryboard x:Name="Pulse">
-                                                    <Storyboard>
-                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.25"
-                                                                         Duration="0:0:0.6" AutoReverse="True" RepeatBehavior="Forever" />
-                                                    </Storyboard>
-                                                </BeginStoryboard>
-                                            </DataTrigger.EnterActions>
-                                            <DataTrigger.ExitActions>
-                                                <StopStoryboard BeginStoryboardName="Pulse" />
-                                            </DataTrigger.ExitActions>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
-                        <TextBlock Text="{Binding CountingHint}" Style="{StaticResource Text.Caption}" FontSize="{StaticResource FontSmall}"
-                                   VerticalAlignment="Center" />
-                        <TextBlock Text="  ·  Esc 取消" Style="{StaticResource Text.Caption}" FontSize="{StaticResource FontSmall}"
-                                   VerticalAlignment="Center"
-                                   Visibility="{Binding IsCounting, Converter={x:Static ui:Converters.Visible}}" />
                     </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- ─────────── Click pad: any button, any mouse, while this window is active ─────────── -->
+            <Border x:Name="ClickPad" Margin="0,12,0,0" Height="132" CornerRadius="{StaticResource RadiusCard}" BorderThickness="1"
+                    Cursor="Hand" Focusable="False" PreviewMouseDown="OnPadMouseDown" PreviewMouseUp="OnPadMouseUp"
+                    ToolTip="左 / 右 / 中键及侧键都会统计；间隔由 Raw Input 后台线程计时，与系统「双击速度」设置无关">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{StaticResource InsetBrush}" />
+                        <Setter Property="BorderBrush" Value="{StaticResource LineSubtleBrush}" />
+                        <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding LastClickSuspect}" Value="True">
+                                <Setter Property="BorderBrush" Value="#80F0716B" />
+                                <Setter Property="Background" Value="{StaticResource DangerSubtleBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding LastClickValue}" HorizontalAlignment="Center" FontSize="32">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource LabMetric}">
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding LastClickSuspect}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding LastClickCaption}" HorizontalAlignment="Center" Margin="0,6,0,0" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Label}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding LastClickSuspect}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
             </Border>
 
@@ -108,85 +124,117 @@
                     ui:Fx.RevealCollapse="True" ui:Fx.Reveal="{Binding HasDevices, Converter={x:Static ui:Converters.Not}}">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <c:Icon Data="{StaticResource Icon.Mouse}" Size="16" Foreground="{StaticResource TextTertiaryBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="晃动任意鼠标，实时回报率与位移会出现在这里" Style="{StaticResource Text.Label}" Margin="10,0,0,0" />
+                    <TextBlock Text="晃动或点击任意鼠标，每只鼠标的回报率与按键间隔会分别列在这里" Style="{StaticResource Text.Label}" Margin="10,0,0,0" />
                 </StackPanel>
             </Border>
 
-            <!-- ─────────── Per-device rows (updated in place every 120 ms) ─────────── -->
+            <!-- ─────────── Per-device cards (updated in place every 100 ms) ─────────── -->
             <ItemsControl ItemsSource="{Binding Devices}" Margin="0,12,0,0" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:LabDeviceViewModel}">
                         <Border Style="{StaticResource Card}" Margin="0,0,0,12" ui:Fx.EnterOnLoad="True">
                             <StackPanel>
-                                <DockPanel Margin="20,14,14,12">
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Border Style="{StaticResource Badge}" Background="{StaticResource AccentSubtleBrush}" BorderBrush="#405B8CFF" Margin="0"
-                                                Visibility="{Binding IsReference, Converter={x:Static ui:Converters.Visible}}">
-                                            <TextBlock Text="基准" Foreground="{StaticResource AccentTextBrush}" />
-                                        </Border>
-                                        <Button Style="{StaticResource Btn.Chip}" Content="设为基准" Command="{Binding SetReferenceCommand}"
-                                                ToolTip="其他鼠标的偏差倍率以此为 1.000"
-                                                Visibility="{Binding IsReference, Converter={x:Static ui:Converters.Collapsed}}" />
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Body}" FontWeight="SemiBold"
-                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding Key}" FontFamily="{StaticResource MonoFont}" FontSize="10.5"
-                                               Foreground="{StaticResource TextTertiaryBrush}" VerticalAlignment="Center" Margin="10,1,0,0" />
+                                <DockPanel Margin="20,14,16,12">
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource Badge}" Margin="0"
+                                            Background="{StaticResource DangerSubtleBrush}" BorderBrush="#66F0716B"
+                                            Visibility="{Binding HasSuspect, Converter={x:Static ui:Converters.Visible}}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="疑似连击 " Foreground="{StaticResource DangerBrush}" />
+                                            <TextBlock Text="{Binding SuspectCount}" Foreground="{StaticResource DangerBrush}" Style="{StaticResource Text.Numeric}" />
+                                            <TextBlock Text=" 次" Foreground="{StaticResource DangerBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Strong}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Key}" Style="{StaticResource Text.Mono}" VerticalAlignment="Center" Margin="10,1,0,0" />
                                 </DockPanel>
 
                                 <Border Style="{StaticResource Divider}" />
 
-                                <UniformGrid Columns="4" Margin="20,12,20,14">
+                                <!-- Polling rate -->
+                                <UniformGrid Columns="3" Margin="20,12,20,14">
                                     <StackPanel>
-                                        <TextBlock Text="实时回报率" Style="{StaticResource Text.Caption}" Margin="0,0,0,3" />
+                                        <TextBlock Text="实时回报率" Style="{StaticResource LabCaption}" />
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="{Binding LiveHz}" Style="{StaticResource LabMetric}" />
                                             <TextBlock Text="Hz" Style="{StaticResource LabUnit}" />
                                         </StackPanel>
                                     </StackPanel>
                                     <StackPanel>
-                                        <TextBlock Text="峰值回报率" Style="{StaticResource Text.Caption}" Margin="0,0,0,3" />
+                                        <TextBlock Text="峰值回报率" Style="{StaticResource LabCaption}" />
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="{Binding PeakHz}" Style="{StaticResource LabMetric}" />
                                             <TextBlock Text="Hz" Style="{StaticResource LabUnit}" />
                                         </StackPanel>
                                     </StackPanel>
-                                    <StackPanel>
-                                        <TextBlock Text="累计位移" Style="{StaticResource Text.Caption}" Margin="0,0,0,3" />
+                                    <StackPanel ToolTip="峰值落在 125 / 250 / 500 / 1000 / 2000 / 4000 / 8000 Hz 某一档 ±6% 以内时显示；峰值只统计连续移动满 0.5 秒的区间，移动太慢显示 —">
+                                        <TextBlock Text="判定档位" Style="{StaticResource LabCaption}" />
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding CountsText}" Style="{StaticResource LabMetric}" />
-                                            <TextBlock Text="counts" Style="{StaticResource LabUnit}" />
+                                            <TextBlock Text="{Binding RateClass}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource LabMetric}">
+                                                        <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding RateMeasured}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource SelectedTextBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Text="Hz" Style="{StaticResource LabUnit}"
+                                                       Visibility="{Binding RateMeasured, Converter={x:Static ui:Converters.Visible}}" />
                                         </StackPanel>
-                                    </StackPanel>
-                                    <StackPanel>
-                                        <TextBlock Text="实测 DPI" Style="{StaticResource Text.Caption}" Margin="0,0,0,3" />
-                                        <TextBlock Text="{Binding MeasuredDpiText}" Foreground="{StaticResource AccentTextBrush}"
-                                                   Style="{StaticResource LabMetric}" />
                                     </StackPanel>
                                 </UniformGrid>
 
-                                <StackPanel Visibility="{Binding HasInsight, Converter={x:Static ui:Converters.Visible}}">
-                                    <Border Style="{StaticResource Divider}" />
-                                    <DockPanel Margin="20,10,14,10" MinHeight="28">
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Padding="10,4"
-                                                Command="{Binding AlignCommand}"
-                                                ToolTip="按实测倍率换算并写入该鼠标（可 Ctrl+Z 撤销）"
-                                                Visibility="{Binding CanAlign, Converter={x:Static ui:Converters.Visible}}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <c:Icon Data="{StaticResource Icon.Sync}" Size="13" VerticalAlignment="Center" />
-                                                <TextBlock Text="{Binding AlignText}" Margin="6,0,0,0" VerticalAlignment="Center"
-                                                           Style="{StaticResource Text.Numeric}" />
-                                            </StackPanel>
-                                        </Button>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding RatioText}" Style="{StaticResource Text.Numeric}" FontSize="{StaticResource FontSmall}"
-                                                       Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,14,0"
-                                                       Visibility="{Binding RatioText, Converter={x:Static ui:Converters.VisibleIfText}}" />
-                                            <TextBlock Text="{Binding DeviationText}" Style="{StaticResource Text.Numeric}" FontSize="{StaticResource FontSmall}"
-                                                       Foreground="{StaticResource TextSecondaryBrush}" />
-                                        </StackPanel>
-                                    </DockPanel>
-                                </StackPanel>
+                                <Border Style="{StaticResource Divider}" />
+
+                                <!-- Double-click test -->
+                                <TextBlock Text="在上方区域用这只鼠标单击，记录同一按键相邻两次按下的间隔；低于 80 ms 标红（正常手速连点通常在 100 ms 以上）"
+                                           Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="20,12,20,14"
+                                           Visibility="{Binding HasButtons, Converter={x:Static ui:Converters.Collapsed}}" />
+                                <ItemsControl ItemsSource="{Binding Buttons}" Margin="20,12,20,8" Focusable="False"
+                                              Visibility="{Binding HasButtons, Converter={x:Static ui:Converters.Visible}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:LabButtonViewModel}">
+                                            <Grid Margin="0,0,0,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="80" />
+                                                    <ColumnDefinition Width="92" />
+                                                    <ColumnDefinition Width="128" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Label}" Margin="0,2,0,6" />
+                                                <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Margin="0,2,0,6">
+                                                    <Run Text="{Binding Presses, Mode=OneWay}" Foreground="{StaticResource TextPrimaryBrush}" Typography.NumeralAlignment="Tabular" /><Run Text=" 次" />
+                                                </TextBlock>
+                                                <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Margin="0,2,0,6">
+                                                    <Run Text="最短 " /><Run Text="{Binding MinText, Mode=OneWay}" Typography.NumeralAlignment="Tabular">
+                                                        <Run.Style>
+                                                            <Style TargetType="Run">
+                                                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding MinSuspect}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Run.Style>
+                                                    </Run>
+                                                </TextBlock>
+                                                <ItemsControl Grid.Column="3" ItemsSource="{Binding Recent}" Focusable="False"
+                                                              ItemTemplate="{StaticResource IntervalChipTemplate}"
+                                                              ToolTip="最近 8 次间隔，新的在左">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                </ItemsControl>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                         </Border>
                     </DataTemplate>

@@ -29,7 +29,7 @@ public sealed class MainViewModel : ObservableObject, IDeviceHost
     {
         _svc = svc;
         IsDemo = isDemo;
-        Lab = new LabViewModel(this);
+        Lab = new LabViewModel(this, simulate: isDemo);
 
         _hotplugDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(650) };
         _hotplugDebounce.Tick += async (_, _) =>
@@ -150,7 +150,7 @@ public sealed class MainViewModel : ObservableObject, IDeviceHost
     private void Merge(ScanResult result)
     {
         var p = result.Pointer;
-        PointerText = $"Windows 指针 {p.ScaleLabel} · 提高指针精确度{(p.EnhancePointerPrecision ? "已开启（实测前建议关闭）" : "已关闭")}";
+        PointerText = $"Windows 指针 {p.ScaleLabel} · 提高指针精确度{(p.EnhancePointerPrecision ? "已开启（游戏中建议关闭）" : "已关闭")}";
         PointerWarning = p.EnhancePointerPrecision;
 
         var incoming = result.Devices;
