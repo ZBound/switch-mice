@@ -21,6 +21,7 @@ public sealed class RawInputLab
     private const uint RIDI_DEVICENAME = 0x20000007;
     private const uint RIM_TYPEMOUSE = 0;
     private const uint RIDEV_INPUTSINK = 0x00000100;
+    private const uint RIDEV_REMOVE = 0x00000001;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct RAWINPUTDEVICE
@@ -78,13 +79,31 @@ public sealed class RawInputLab
 
     private readonly Dictionary<IntPtr, DeviceTracker> _trackers = new();
     private readonly long _freq = Stopwatch.Frequency;
-    private static readonly Regex VidPidRegex = new(@"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    // USB: VID_046D&PID_C539 · Bluetooth: VID&02046d_PID&b023 (vendor-source prefix before the id)
+    private static readonly Regex VidPidRegex = new(@"VID[_&](?:0[0-9A-F]{1,3})?([0-9A-F]{4})[&_]+PID[_&]([0-9A-F]{4})", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // WM_INPUT can arrive at 8 kHz: reuse one unmanaged buffer instead of allocating per message.
+    private IntPtr _buffer = IntPtr.Zero;
+    private uint _bufferSize;
 
     public bool IsCountingDistance { get; set; }
+    public bool IsRegistered { get; private set; }
     public string LastActiveVidPid { get; private set; } = "";
+
+    public void Unregister()
+    {
+        if (!IsRegistered) return;
+        var rid = new[]
+        {
+            new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x02, dwFlags = RIDEV_REMOVE, hwndTarget = IntPtr.Zero }
+        };
+        RegisterRawInputDevices(rid, 1, (uint)Marshal.SizeOf<RAWINPUTDEVICE>());
+        IsRegistered = false;
+    }
 
     public bool Register(IntPtr hwnd)
     {
+        if (IsRegistered) return true;
         var rid = new[]
         {
             new RAWINPUTDEVICE
@@ -95,7 +114,8 @@ public sealed class RawInputLab
                 hwndTarget = hwnd
             }
         };
-        return RegisterRawInputDevices(rid, 1, (uint)Marshal.SizeOf<RAWINPUTDEVICE>());
+        IsRegistered = RegisterRawInputDevices(rid, 1, (uint)Marshal.SizeOf<RAWINPUTDEVICE>());
+        return IsRegistered;
     }
 
     public void ResetMeasurements()
@@ -127,12 +147,19 @@ public sealed class RawInputLab
         GetRawInputData(lParam, RID_INPUT, IntPtr.Zero, ref size, hdrSize);
         if (size == 0 || size > 1024) return;
 
-        IntPtr buf = Marshal.AllocHGlobal((int)size);
-        try
+        if (size > _bufferSize)
+        {
+            if (_buffer != IntPtr.Zero) Marshal.FreeHGlobal(_buffer);
+            _buffer = Marshal.AllocHGlobal((int)size);
+            _bufferSize = size;
+        }
+        IntPtr buf = _buffer;
         {
             if (GetRawInputData(lParam, RID_INPUT, buf, ref size, hdrSize) != size) return;
             var raw = Marshal.PtrToStructure<RAWINPUT>(buf);
             if (raw.header.dwType != RIM_TYPEMOUSE) return;
+            if (raw.header.hDevice == IntPtr.Zero) return; // injected / synthesized input
+            if ((raw.mouse.usFlags & 0x01) != 0) return;   // MOUSE_MOVE_ABSOLUTE (tablets, RDP)
             if (raw.mouse.lLastX == 0 && raw.mouse.lLastY == 0) return;
 
             if (!_trackers.TryGetValue(raw.header.hDevice, out var tracker))
@@ -160,10 +187,6 @@ public sealed class RawInputLab
             if (!string.IsNullOrEmpty(tracker.VidPid))
                 LastActiveVidPid = tracker.VidPid;
         }
-        finally
-        {
-            Marshal.FreeHGlobal(buf);
-        }
     }
 
     public Dictionary<string, RawInputSample> GetSnapshot()
@@ -178,13 +201,15 @@ public sealed class RawInputLab
             while (t.Timestamps.Count > 0 && now - t.Timestamps.Peek() > windowTicks)
                 t.Timestamps.Dequeue();
 
+            // A receiver may expose several mouse collections under one VID:PID — merge them.
+            result.TryGetValue(t.VidPid, out var prev);
             result[t.VidPid] = new RawInputSample
             {
                 DeviceVidPid = t.VidPid,
-                LivePollingHz = t.Timestamps.Count * 2,
-                PeakPollingHz = t.PeakHz,
-                TotalCountsX = t.SumX,
-                TotalCountsY = t.SumY
+                LivePollingHz = Math.Max(prev?.LivePollingHz ?? 0, t.Timestamps.Count * 2),
+                PeakPollingHz = Math.Max(prev?.PeakPollingHz ?? 0, t.PeakHz),
+                TotalCountsX = (prev?.TotalCountsX ?? 0) + t.SumX,
+                TotalCountsY = (prev?.TotalCountsY ?? 0) + t.SumY
             };
         }
         return result;
