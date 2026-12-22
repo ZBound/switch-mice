@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
@@ -116,17 +116,6 @@ public static class NativeHid
     private static extern bool WriteFile(
         SafeFileHandle handle, byte[] buffer, uint numBytesToWrite, out uint numBytesWritten, IntPtr overlapped);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool ReadFile(
-        SafeFileHandle handle, byte[] buffer, uint numBytesToRead, out uint numBytesRead, ref NativeOverlapped overlapped);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool GetOverlappedResult(
-        SafeFileHandle handle, ref NativeOverlapped overlapped, out uint bytesTransferred, bool wait);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool CancelIoEx(SafeFileHandle handle, IntPtr overlapped);
-
     public static List<HidDeviceInfo> EnumerateAll()
     {
         var list = new List<HidDeviceInfo>();
@@ -201,25 +190,158 @@ public static class NativeHid
         return HidD_SetOutputReport(handle, buffer, buffer.Length);
     }
 
+    /// <summary>
+    /// Output report on a handle opened with FILE_FLAG_OVERLAPPED (WriteFile with a null OVERLAPPED is
+    /// undefined there). Falls back to HidD_SetOutputReport when the interrupt pipe refuses the write.
+    /// </summary>
+    public static bool WriteOutputOverlapped(SafeFileHandle handle, byte[] buffer, int timeoutMs = 250)
+    {
+        using var io = new OverlappedBuffer(buffer.Length);
+        Marshal.Copy(buffer, 0, io.Buffer, buffer.Length);
+        if (!WriteFileOv(handle, io.Buffer, (uint)buffer.Length, IntPtr.Zero, io.Overlapped))
+        {
+            if (Marshal.GetLastWin32Error() != ErrorIoPending)
+                return HidD_SetOutputReport(handle, buffer, buffer.Length);
+            if (!io.Event.WaitOne(timeoutMs))
+            {
+                io.Cancel(handle);
+                return false;
+            }
+        }
+        return GetOverlappedResultPtr(handle, io.Overlapped, out uint written, false) && written > 0;
+    }
+
+    /// <summary>One-shot read: waits up to <paramref name="timeoutMs"/> for the next input report.</summary>
     public static byte[]? ReadInputWithTimeout(SafeFileHandle handle, int length, int timeoutMs)
     {
-        var buffer = new byte[length];
-        using var evt = new ManualResetEvent(false);
-        var ov = new NativeOverlapped { EventHandle = evt.SafeWaitHandle.DangerousGetHandle() };
-        bool ok = ReadFile(handle, buffer, (uint)length, out uint read, ref ov);
-        if (!ok)
+        using var reader = new HidInputReader(handle, length);
+        var r = reader.Begin();
+        if (r != null || reader.Failed) return r;
+        return reader.Event.WaitOne(timeoutMs) ? reader.End() : null;
+    }
+
+    internal const int ErrorIoPending = 997;
+
+    [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "ReadFile")]
+    internal static extern bool ReadFileOv(SafeFileHandle handle, IntPtr buffer, uint numBytesToRead, IntPtr numBytesRead, IntPtr overlapped);
+
+    [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "WriteFile")]
+    internal static extern bool WriteFileOv(SafeFileHandle handle, IntPtr buffer, uint numBytesToWrite, IntPtr numBytesWritten, IntPtr overlapped);
+
+    [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "GetOverlappedResult")]
+    internal static extern bool GetOverlappedResultPtr(SafeFileHandle handle, IntPtr overlapped, out uint bytesTransferred, bool wait);
+
+    [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "CancelIoEx")]
+    internal static extern bool CancelIoExPtr(SafeFileHandle handle, IntPtr overlapped);
+}
+
+/// <summary>
+/// Buffer + OVERLAPPED in unmanaged memory, so the kernel never writes into memory the GC can move
+/// or a returned stack frame. Dispose only after the I/O has completed or been cancelled.
+/// </summary>
+internal sealed class OverlappedBuffer : IDisposable
+{
+    public IntPtr Buffer { get; }
+    public IntPtr Overlapped { get; }
+    public ManualResetEvent Event { get; } = new(false);
+    public int Length { get; }
+
+    public OverlappedBuffer(int length)
+    {
+        Length = length;
+        Buffer = Marshal.AllocHGlobal(length);
+        Overlapped = Marshal.AllocHGlobal(Marshal.SizeOf<NativeOverlapped>());
+        Reset();
+    }
+
+    public void Reset()
+    {
+        Event.Reset();
+        var ov = new NativeOverlapped { EventHandle = Event.SafeWaitHandle.DangerousGetHandle() };
+        Marshal.StructureToPtr(ov, Overlapped, false);
+    }
+
+    /// <summary>Cancels the pending I/O and blocks until the kernel has let go of the buffers.</summary>
+    public void Cancel(SafeFileHandle handle)
+    {
+        NativeHid.CancelIoExPtr(handle, Overlapped);
+        NativeHid.GetOverlappedResultPtr(handle, Overlapped, out _, true);
+    }
+
+    public void Dispose()
+    {
+        Marshal.FreeHGlobal(Buffer);
+        Marshal.FreeHGlobal(Overlapped);
+        Event.Dispose();
+    }
+}
+
+/// <summary>
+/// Re-armable overlapped input-report reader for one HID collection. Several readers can be waited
+/// on together (WaitHandle.WaitAny over <see cref="Event"/>), which HID++ needs on Windows: the
+/// short (0x10) and long (0x11) reports arrive on separate collections.
+/// </summary>
+public sealed class HidInputReader : IDisposable
+{
+    private readonly SafeFileHandle _handle;
+    private readonly OverlappedBuffer _io;
+    private bool _pending;
+
+    public HidInputReader(SafeFileHandle handle, int length)
+    {
+        _handle = handle;
+        _io = new OverlappedBuffer(Math.Max(1, length));
+    }
+
+    public WaitHandle Event => _io.Event;
+    public bool IsPending => _pending;
+    /// <summary>The device stopped answering reads (unplugged / handle broken).</summary>
+    public bool Failed { get; private set; }
+
+    /// <summary>Arms a read. Returns the report if it completed synchronously, otherwise null (pending or failed).</summary>
+    public byte[]? Begin()
+    {
+        if (_pending || Failed) return null;
+        _io.Reset();
+        if (NativeHid.ReadFileOv(_handle, _io.Buffer, (uint)_io.Length, IntPtr.Zero, _io.Overlapped))
+            return Collect();
+        if (Marshal.GetLastWin32Error() != NativeHid.ErrorIoPending)
         {
-            int err = Marshal.GetLastWin32Error();
-            if (err != 997) // ERROR_IO_PENDING
-                return null;
-            if (!evt.WaitOne(timeoutMs))
-            {
-                CancelIoEx(handle, IntPtr.Zero);
-                return null;
-            }
-            if (!GetOverlappedResult(handle, ref ov, out read, false))
-                return null;
+            Failed = true;
+            return null;
         }
-        return read > 0 ? buffer : null;
+        _pending = true;
+        return null;
+    }
+
+    /// <summary>Collects a read whose <see cref="Event"/> is signalled.</summary>
+    public byte[]? End()
+    {
+        if (!_pending) return null;
+        _pending = false;
+        return Collect();
+    }
+
+    private byte[]? Collect()
+    {
+        if (!NativeHid.GetOverlappedResultPtr(_handle, _io.Overlapped, out uint read, false))
+        {
+            Failed = true;
+            return null;
+        }
+        if (read == 0) return null;
+        var data = new byte[read];
+        Marshal.Copy(_io.Buffer, data, 0, (int)read);
+        return data;
+    }
+
+    public void Dispose()
+    {
+        if (_pending)
+        {
+            _io.Cancel(_handle);
+            _pending = false;
+        }
+        _io.Dispose();
     }
 }
