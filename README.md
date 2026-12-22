@@ -1,17 +1,19 @@
 <div align="center">
 
+<img src="docs/icon.png" width="112" alt="MouseLens 图标">
+
 # MouseLens
 
 **不装官方驱动，也能看清、调好你的鼠标。**
 
-一个约 375 KB 的 Windows 小工具：通过原生 USB HID 直读直写板载 DPI、回报率与传感器开关，<br>
+一个约 500 KB 的 Windows 小工具：通过原生 USB HID 直读直写板载 DPI、回报率与传感器开关，<br>
 再用 Raw Input 实测回报率和微动双击。
 
 [![Release](https://img.shields.io/github/v/release/ZBound/switch-mice?style=flat-square&color=38bdf8&labelColor=18181b&label=release)](https://github.com/ZBound/switch-mice/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/ZBound/switch-mice/release.yml?style=flat-square&labelColor=18181b&label=build)](https://github.com/ZBound/switch-mice/actions/workflows/release.yml)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-38bdf8?style=flat-square&labelColor=18181b)
 ![.NET](https://img.shields.io/badge/.NET-8-38bdf8?style=flat-square&labelColor=18181b)
-![Size](https://img.shields.io/badge/single--file-375%20KB-38bdf8?style=flat-square&labelColor=18181b)
+![Size](https://img.shields.io/badge/single--file-500%20KB-38bdf8?style=flat-square&labelColor=18181b)
 
 [**下载最新版**](https://github.com/ZBound/switch-mice/releases/latest) · [支持的鼠标](#-支持的鼠标) · [实测页](#-实测页) · [扩展设备库](#-扩展设备库) · [从源码构建](#-从源码构建)
 
@@ -32,8 +34,8 @@
 - **写入有兜底**：每次写入后都会回读校验，失败自动回滚；<kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销上一次修改，或一键「还原打开前设置」。不认识的设备一律只读，绝不盲发写指令。
 - **Raw Input 实测**：任意鼠标都能测实时 / 峰值回报率（125–8000 Hz，多只鼠标分开显示），以及微动双击（相邻两次按下 < 80 ms 标红）。
 - **256 款设备库**：覆盖雷柏、雷蛇、罗技和一批国产公版方案；`Data\devices.json` 外置可改，还能用 `devices.user.json` 追加自己的鼠标。
-- **小而原生**：.NET 8 + 原生 WPF，零第三方 UI 库，单文件约 375 KB；HID 读写全部在后台线程，界面不卡。
-- **耐看的暗色界面**：ClearType 清晰小字、等宽数字（拖滑块不抖）、仅键盘操作时才显示焦点环，配套完整快捷键。
+- **小而原生**：.NET 8 + 原生 WPF，零第三方 UI 库，单文件约 500 KB；HID 读写全部在后台线程，界面不卡。
+- **耐看的暗色界面**：ClearType 清晰小字、等宽数字（拖滑块不抖）、仅键盘操作时才显示焦点环，配套完整快捷键。右上角 ⋯ 菜单里可以打开「关于」和本仓库。
 
 ## 📦 下载
 
@@ -140,6 +142,8 @@ src/
 ├── MouseLens.Core/   # 无 UI 依赖：HID 枚举、各品牌协议适配器、设备库、Raw Input 监视器
 └── MouseLens.App/    # WPF 界面（MVVM）、设计令牌与控件模板、Data/devices.json
 ```
+
+**图标**：`src/MouseLens.App/Assets/AppIcon.ico` / `.png` 与 `docs/icon.png` 由脚本生成，改完运行 `python docs/make_icon.py`（需要 Pillow）。
 
 **发版**：推送 `v*` 标签即可，GitHub Actions 会编译、自检（启动 `--dump`、核对内置设备库）并发布 Release。
 
