@@ -22,7 +22,10 @@
         TextOptions.TextRenderingMode="ClearType">
 
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="-1"
+        <!-- No DWM glass by default: any glass in the client area makes WPF drop the whole window
+             from ClearType to grayscale text. DWM still draws the shadow and Win11 corners.
+             Mica is opt-in (the "mica" command-line flag) and sets GlassFrameThickness to -1 from code. -->
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0"
                       CornerRadius="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
 
@@ -167,7 +170,7 @@
                                 <c:Icon Data="{StaticResource Icon.Mouse}" Size="20" Foreground="{StaticResource TextTertiaryBrush}"
                                         HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
-                            <TextBlock Text="未检测到已连接的鼠标" Style="{StaticResource Text.Body}" FontWeight="SemiBold"
+                            <TextBlock Text="未检测到已连接的鼠标" Style="{StaticResource Text.Strong}"
                                        HorizontalAlignment="Center" Margin="0,14,0,4" />
                             <TextBlock Text="插入鼠标或接收器后会自动出现，也可按 F5 重新扫描" Style="{StaticResource Text.Label}"
                                        HorizontalAlignment="Center" />

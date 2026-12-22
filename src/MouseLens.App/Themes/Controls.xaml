@@ -37,7 +37,7 @@
     <Style x:Key="Btn.Base" TargetType="ButtonBase">
         <Setter Property="Template" Value="{StaticResource SkinnedButtonTemplate}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
         <Setter Property="Padding" Value="12,6" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -62,6 +62,7 @@
 
     <!-- The one primary action per surface -->
     <Style x:Key="Btn.Primary" TargetType="ButtonBase" BasedOn="{StaticResource Btn.Base}">
+        <Setter Property="FontFamily" Value="{DynamicResource UiFontStrong}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="ui:Skin.Fill" Value="{StaticResource AccentColor}" />
         <Setter Property="ui:Skin.FillHover" Value="{StaticResource AccentHoverColor}" />
@@ -86,7 +87,7 @@
         <Setter Property="ui:Skin.TextHover" Value="{StaticResource TextPrimaryColor}" />
     </Style>
 
-    <!-- Small tag-like button (DPI presets, inline actions) -->
+    <!-- Small tag-like button (inline actions) -->
     <Style x:Key="Btn.Chip" TargetType="ButtonBase" BasedOn="{StaticResource Btn.Base}">
         <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
         <Setter Property="Padding" Value="8,3" />
@@ -98,7 +99,7 @@
         <Setter Property="ui:Skin.FillPressed" Value="{StaticResource FillPressedColor}" />
         <Setter Property="ui:Skin.Stroke" Value="{StaticResource LineSubtleColor}" />
         <Setter Property="ui:Skin.StrokeHover" Value="{StaticResource LineStrongColor}" />
-        <Setter Property="ui:Skin.Text" Value="{StaticResource TextTertiaryColor}" />
+        <Setter Property="ui:Skin.Text" Value="{StaticResource TextSecondaryColor}" />
         <Setter Property="ui:Skin.TextHover" Value="{StaticResource TextPrimaryColor}" />
     </Style>
 
@@ -110,7 +111,7 @@
         <Setter Property="ui:Skin.FillHover" Value="{StaticResource AccentSubtleColor}" />
         <Setter Property="ui:Skin.FillPressed" Value="{StaticResource FillPressedColor}" />
         <Setter Property="ui:Skin.Text" Value="{StaticResource AccentTextColor}" />
-        <Setter Property="ui:Skin.TextHover" Value="{StaticResource OnAccentColor}" />
+        <Setter Property="ui:Skin.TextHover" Value="{StaticResource TextPrimaryColor}" />
     </Style>
 
     <!-- Title-bar caption buttons -->
@@ -150,7 +151,7 @@
     <Style x:Key="Switch" TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextSecondaryColor}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
@@ -258,7 +259,7 @@
                 <ControlTemplate TargetType="Thumb">
                     <Grid Background="Transparent">
                         <Ellipse x:Name="knob" Width="14" Height="14" RenderTransformOrigin="0.5,0.5"
-                                 Fill="{StaticResource OnAccentBrush}" ui:Fx.SpringScale="1" />
+                                 Fill="{StaticResource KnobBrush}" ui:Fx.SpringScale="1" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -320,7 +321,7 @@
 
     <Style x:Key="SegmentedItem" TargetType="ListBoxItem">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-        <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextTertiaryColor}" />
+        <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextSecondaryColor}" />
         <Setter Property="Padding" Value="12,4" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -335,19 +336,27 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextSecondaryColor}" />
+                            <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextPrimaryColor}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextPrimaryColor}" />
+                            <Setter Property="ui:Fx.TextColor" Value="{Binding (ui:Skin.Text), RelativeSource={RelativeSource Self}}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <!-- selected text colour; the value variant turns it sky -->
+        <Setter Property="ui:Skin.Text" Value="{StaticResource TextPrimaryColor}" />
+    </Style>
+    <Style x:Key="SegmentedItem.Value" TargetType="ListBoxItem" BasedOn="{StaticResource SegmentedItem}">
+        <Setter Property="ui:Skin.Text" Value="{StaticResource SelectedTextColor}" />
     </Style>
 
+    <!-- Neutral (navigation tabs). Indicator colours come from Background / BorderBrush. -->
     <Style TargetType="c:Segmented">
-        <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+        <Setter Property="Background" Value="{StaticResource FillSelectedBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource LineSubtleBrush}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
         <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Cycle" />
@@ -368,8 +377,8 @@
                             BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" Padding="2" SnapsToDevicePixels="True">
                         <Grid>
                             <Border x:Name="PART_Indicator" HorizontalAlignment="Left" VerticalAlignment="Top" Opacity="0"
-                                    CornerRadius="{StaticResource RadiusInner}" Background="{StaticResource FillSelectedBrush}"
-                                    BorderBrush="{StaticResource LineSubtleBrush}" BorderThickness="1" />
+                                    CornerRadius="{StaticResource RadiusInner}" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" />
                             <ItemsPresenter />
                         </Grid>
                     </Border>
@@ -381,6 +390,13 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Current value (onboard stage, polling rate): sky text + #38BDF8 outline -->
+    <Style x:Key="Segmented.Value" TargetType="c:Segmented" BasedOn="{StaticResource {x:Type c:Segmented}}">
+        <Setter Property="Background" Value="{StaticResource SelectedFillBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource SelectedStrokeBrush}" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource SegmentedItem.Value}" />
     </Style>
 
     <!-- ═════════════════════════════ ScrollViewer ═════════════════════════════
@@ -441,7 +457,7 @@
 
     <Style TargetType="ContextMenu">
         <Setter Property="HasDropShadow" Value="False" />
-        <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="MinWidth" Value="208" />
         <Setter Property="Template">
@@ -555,7 +571,8 @@
         <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}" />
         <Setter Property="Padding" Value="5,0,5,1" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="TextElement.FontSize" Value="10.5" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource MonoFont}" />
+        <Setter Property="TextElement.FontSize" Value="{StaticResource FontMono}" />
         <Setter Property="TextElement.Foreground" Value="{StaticResource TextTertiaryBrush}" />
     </Style>
 </ResourceDictionary>

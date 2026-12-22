@@ -27,6 +27,7 @@ public partial class App : Application
 
         base.OnStartup(e);
         SliderDrag.Initialize();
+        FontSetup.Apply(Resources);
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         TaskScheduler.UnobservedTaskException += (_, args) => args.SetObserved();
@@ -34,7 +35,8 @@ public partial class App : Application
         bool demo = Flag("--demo");
         IDeviceService service = demo ? new DemoDeviceService() : new HidDeviceService();
         var vm = new MainViewModel(service, demo);
-        var window = new MainWindow(vm, allowMica: !Flag("--no-mica"));
+        // Mica is opt-in: it requires DWM glass, and glass forces grayscale (non-ClearType) text.
+        var window = new MainWindow(vm, allowMica: Flag("--mica"));
         MainWindow = window;
         window.Show();
         _ = vm.InitializeAsync();

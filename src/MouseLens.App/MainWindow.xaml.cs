@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Shell;
 using System.Windows.Media;
 using MouseLens.App.Infrastructure;
 using MouseLens.App.ViewModels;
@@ -30,6 +31,9 @@ public partial class MainWindow : Window
         _vm = vm;
         _allowMica = allowMica;
         InitializeComponent();
+        // Mica needs the DWM frame extended over the client area (see the XAML note on ClearType).
+        if (allowMica && WindowEffects.IsMicaSupported)
+            WindowChrome.GetWindowChrome(this).GlassFrameThickness = new Thickness(-1);
         DataContext = vm;
         SourceInitialized += OnSourceInitialized;
         StateChanged += (_, _) => SyncWindowState();

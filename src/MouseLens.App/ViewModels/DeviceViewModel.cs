@@ -17,7 +17,6 @@ namespace MouseLens.App.ViewModels;
 /// </summary>
 public sealed class DeviceViewModel : ObservableObject
 {
-    private static readonly int[] PresetValues = { 400, 800, 1600, 3200 };
     private const double SliderRange = 1000;
     private const int SliderCommitDelayMs = 450;
     private const int StepperCommitDelayMs = 550;
@@ -51,7 +50,6 @@ public sealed class DeviceViewModel : ObservableObject
         _initial = snapshot.Initial;
 
         StepDpiCommand = new RelayCommand(p => StepDpi(ParseInt(p, 1)));
-        PresetCommand = new RelayCommand(p => { if (p is PresetOption o) SetDraftAndCommit(o.Dpi); });
         CommitDpiInputCommand = new RelayCommand(CommitDpiInput);
         RevertDpiInputCommand = new RelayCommand(RevertDpiInput);
         RestoreCommand = new RelayCommand(RestoreInitial);
@@ -150,7 +148,6 @@ public sealed class DeviceViewModel : ObservableObject
     public int MaxDpi => Math.Max(MinDpi + 1, _state.MaxDpi);
     public int DpiStep => Math.Max(1, _state.DpiStep);
     public string DpiRangeText => $"{MinDpi}–{MaxDpi}，步进 {DpiStep}";
-    public ObservableCollection<PresetOption> Presets { get; } = new();
 
     /// <summary>0..1000 on a quadratic curve: fine resolution where most users live (400–3200).</summary>
     public double SliderPosition
@@ -202,7 +199,6 @@ public sealed class DeviceViewModel : ObservableObject
         : "";
 
     public ICommand StepDpiCommand { get; }
-    public ICommand PresetCommand { get; }
     public ICommand CommitDpiInputCommand { get; }
     public ICommand RevertDpiInputCommand { get; }
 
@@ -269,7 +265,6 @@ public sealed class DeviceViewModel : ObservableObject
 
         SyncStages(s);
         SyncPolling(s);
-        SyncPresets();
 
         _activeStage = s.ActiveStageIndex ?? -1;
         _pollingHz = s.PollingRateHz;
@@ -283,7 +278,6 @@ public sealed class DeviceViewModel : ObservableObject
             _draftDpi = s.DpiX ?? Math.Clamp(1600, MinDpi, MaxDpi);
             if (!_dpiInputDirty) _dpiInput = $"{_draftDpi}";
         }
-        UpdatePresetFlags();
 
         OnPropertyChanged(string.Empty); // refresh every binding on the card in place
     }
@@ -309,19 +303,6 @@ public sealed class DeviceViewModel : ObservableObject
         foreach (int hz in rates) PollingOptions.Add(new PollingOption(hz));
     }
 
-    private void SyncPresets()
-    {
-        var values = PresetValues.Where(v => v >= MinDpi && v <= MaxDpi).ToList();
-        if (Presets.Select(p => p.Dpi).SequenceEqual(values)) return;
-        Presets.Clear();
-        foreach (int v in values) Presets.Add(new PresetOption(v));
-    }
-
-    private void UpdatePresetFlags()
-    {
-        foreach (var p in Presets) p.IsCurrent = p.Dpi == _draftDpi;
-    }
-
     private static bool SameSettings(MouseDeviceState a, MouseDeviceState b) =>
         a.DpiX == b.DpiX && a.DpiY == b.DpiY &&
         a.ActiveStageIndex == b.ActiveStageIndex &&
@@ -345,7 +326,6 @@ public sealed class DeviceViewModel : ObservableObject
         _dpiInput = $"{dpi}";
         _dpiInputDirty = false;
         _dpiInputInvalid = false;
-        UpdatePresetFlags();
         OnPropertiesChanged(nameof(DpiValue), nameof(IsDpiPending), nameof(DpiInput), nameof(DpiInputInvalid), nameof(DpiInputHint));
         if (!fromSlider) OnPropertyChanged(nameof(SliderPosition));
     }

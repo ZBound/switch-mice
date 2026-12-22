@@ -10,35 +10,22 @@
              d:DataContext="{d:DesignInstance vm:DeviceViewModel}">
 
     <UserControl.Resources>
+        <!-- Left row labels (板载档位 / DPI / 回报率 / 传感器): secondary, 13px -->
         <Style x:Key="RowLabel" TargetType="TextBlock" BasedOn="{StaticResource Text.Label}">
-            <Setter Property="Width" Value="76" />
-            <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
-            <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}" />
+            <Setter Property="Width" Value="80" />
         </Style>
 
         <Style x:Key="MetricLabel" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
 
+        <!-- Units (Hz / mm / %): secondary -->
         <Style x:Key="MetricUnit" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
-            <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}" />
+            <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
             <Setter Property="VerticalAlignment" Value="Bottom" />
             <Setter Property="Margin" Value="5,0,0,4" />
-        </Style>
-
-        <Style x:Key="PresetChip" TargetType="Button" BasedOn="{StaticResource Btn.Chip}">
-            <Setter Property="Margin" Value="0,0,6,0" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                    <Setter Property="ui:Skin.Fill" Value="{StaticResource AccentSubtleColor}" />
-                    <Setter Property="ui:Skin.FillHover" Value="#335B8CFF" />
-                    <Setter Property="ui:Skin.Stroke" Value="#405B8CFF" />
-                    <Setter Property="ui:Skin.StrokeHover" Value="#665B8CFF" />
-                    <Setter Property="ui:Skin.Text" Value="{StaticResource AccentTextColor}" />
-                    <Setter Property="ui:Skin.TextHover" Value="{StaticResource OnAccentColor}" />
-                </DataTrigger>
-            </Style.Triggers>
         </Style>
 
         <!-- Secondary header actions appear on hover / keyboard focus / menu open -->
@@ -114,8 +101,7 @@
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Badge}" Background="Transparent">
-                            <TextBlock Text="{Binding VidPid}" FontFamily="{StaticResource MonoFont}" FontSize="10.5"
-                                       Foreground="{StaticResource TextTertiaryBrush}" />
+                            <TextBlock Text="{Binding VidPid}" Style="{StaticResource Text.Mono}" />
                         </Border>
                     </WrapPanel>
                     <TextBlock Margin="0,8,0,0" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis"
@@ -215,6 +201,7 @@
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Metric}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding ThirdIsText}" Value="True">
+                                            <Setter Property="FontFamily" Value="{DynamicResource UiFontStrong}" />
                                             <Setter Property="FontSize" Value="{StaticResource FontTitle}" />
                                             <Setter Property="Margin" Value="0,6,0,0" />
                                             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
@@ -237,15 +224,16 @@
                     <!-- Onboard stages -->
                     <DockPanel Margin="0,0,0,14" Visibility="{Binding HasStages, Converter={x:Static ui:Converters.Visible}}">
                         <TextBlock Text="板载档位" Style="{StaticResource RowLabel}" />
-                        <c:Segmented ItemsSource="{Binding Stages}" SelectedIndex="{Binding ActiveStageIndex, Mode=TwoWay}"
+                        <c:Segmented Style="{StaticResource Segmented.Value}"
+                                     ItemsSource="{Binding Stages}" SelectedIndex="{Binding ActiveStageIndex, Mode=TwoWay}"
                                      ToolTip="点选切换当前档位（← → 键也可切换）">
                             <c:Segmented.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:StageOption}">
-                                    <TextBlock Text="{Binding Label}" MinWidth="34" TextAlignment="Center" />
+                                    <TextBlock Text="{Binding Label}" MinWidth="36" TextAlignment="Center" Style="{StaticResource Text.Numeric}" />
                                 </DataTemplate>
                             </c:Segmented.ItemTemplate>
                             <c:Segmented.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource SegmentedItem}">
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource SegmentedItem.Value}">
                                     <Setter Property="Padding" Value="8,4" />
                                 </Style>
                             </c:Segmented.ItemContainerStyle>
@@ -254,7 +242,7 @@
 
                     <!-- DPI -->
                     <DockPanel Margin="0,0,0,14" Visibility="{Binding CanWriteDpi, Converter={x:Static ui:Converters.Visible}}">
-                        <TextBlock Text="DPI" Style="{StaticResource RowLabel}" VerticalAlignment="Top" Margin="0,5,0,0" />
+                        <TextBlock Text="DPI" Style="{StaticResource RowLabel}" VerticalAlignment="Top" Margin="0,7,0,0" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -309,45 +297,31 @@
                                 </StackPanel>
                             </Border>
 
-                            <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0">
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding DpiInputHint}" FontSize="{StaticResource FontCaption}"
-                                           VerticalAlignment="Center" Margin="12,0,2,0">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding DpiInputInvalid}" Value="True">
-                                                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <ItemsControl ItemsSource="{Binding Presets}" Focusable="False">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type vm:PresetOption}">
-                                            <Button Style="{StaticResource PresetChip}" Content="{Binding Dpi}"
-                                                    Command="{Binding DataContext.PresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </DockPanel>
+                            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding DpiInputHint}" FontSize="{StaticResource FontCaption}"
+                                       HorizontalAlignment="Right" Margin="0,8,2,0"
+                                       Visibility="{Binding DpiInputHint, Converter={x:Static ui:Converters.VisibleIfText}}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DpiInputInvalid}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </Grid>
                     </DockPanel>
 
                     <!-- Polling rate -->
                     <DockPanel Margin="0,0,0,14" Visibility="{Binding CanWritePolling, Converter={x:Static ui:Converters.Visible}}">
                         <TextBlock Text="回报率" Style="{StaticResource RowLabel}" />
-                        <c:Segmented ItemsSource="{Binding PollingOptions}" DisplayMemberPath="Label" SelectedValuePath="Hz"
+                        <c:Segmented Style="{StaticResource Segmented.Value}"
+                                     ItemsSource="{Binding PollingOptions}" DisplayMemberPath="Label" SelectedValuePath="Hz"
                                      SelectedValue="{Binding PollingRateHz, Mode=TwoWay}">
                             <c:Segmented.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource SegmentedItem}">
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource SegmentedItem.Value}">
                                     <Setter Property="Padding" Value="10,4" />
                                     <Setter Property="MinWidth" Value="44" />
                                 </Style>

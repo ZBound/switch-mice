@@ -39,17 +39,6 @@ public sealed class PollingOption
     public override string ToString() => $"{Hz} Hz";
 }
 
-public sealed class PresetOption : ObservableObject
-{
-    private bool _isCurrent;
-
-    public PresetOption(int dpi) => Dpi = dpi;
-
-    public int Dpi { get; }
-    public bool IsCurrent { get => _isCurrent; set => Set(ref _isCurrent, value); }
-    public override string ToString() => $"{Dpi}";
-}
-
 public sealed record UndoEntry(DeviceViewModel Device, MouseDeviceState Before, string Description);
 
 public interface IDeviceHost

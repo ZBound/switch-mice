@@ -27,19 +27,26 @@
     <Color x:Key="LineColor">#17FFFFFF</Color>
     <Color x:Key="LineStrongColor">#26FFFFFF</Color>
 
-    <!-- ── Text ────────────────────────────────────────────────────── -->
-    <Color x:Key="TextPrimaryColor">#FFE6E8EB</Color>
-    <Color x:Key="TextSecondaryColor">#FFA0A6B1</Color>
-    <Color x:Key="TextTertiaryColor">#FF6C727D</Color>
-    <Color x:Key="TextDisabledColor">#FF4B5059</Color>
+    <!-- ── Text (WCAG AA on Base: primary 16.6:1, secondary 8.6:1, tertiary 5.5:1) ── -->
+    <!-- Primary: values, titles, body.  Secondary: row labels, unselected options, units.
+         Tertiary: protocol notes, footer status, shortcut hints — never darker than this. -->
+    <Color x:Key="TextPrimaryColor">#FFF4F4F5</Color>
+    <Color x:Key="TextSecondaryColor">#FFA8B0BC</Color>
+    <Color x:Key="TextTertiaryColor">#FF828B98</Color>
+    <Color x:Key="TextDisabledColor">#FF5A616C</Color>
 
-    <!-- ── Accent (used sparingly: primary action, focus, selection) ── -->
-    <Color x:Key="AccentColor">#FF5B8CFF</Color>
-    <Color x:Key="AccentHoverColor">#FF6E9AFF</Color>
-    <Color x:Key="AccentPressedColor">#FF4F7DEB</Color>
-    <Color x:Key="AccentSubtleColor">#245B8CFF</Color>
-    <Color x:Key="AccentTextColor">#FF9DB8FF</Color>
-    <Color x:Key="OnAccentColor">#FFF7F9FF</Color>
+    <!-- ── Accent: sky blue (used sparingly: primary action, focus, current selection) ── -->
+    <Color x:Key="AccentColor">#FF38BDF8</Color>
+    <Color x:Key="AccentHoverColor">#FF5CCBFA</Color>
+    <Color x:Key="AccentPressedColor">#FF1FA8E4</Color>
+    <Color x:Key="AccentSubtleColor">#2438BDF8</Color>
+    <Color x:Key="AccentTextColor">#FF7DD3FC</Color>
+    <!-- Text on a solid accent fill: dark, 8.6:1 on #38BDF8 (white would be 2.2:1) -->
+    <Color x:Key="OnAccentColor">#FF062033</Color>
+    <!-- Current selection (stage / polling rate): sky text + crisp sky outline -->
+    <Color x:Key="SelectedFillColor">#1A38BDF8</Color>
+    <Color x:Key="SelectedStrokeColor">#FF38BDF8</Color>
+    <Color x:Key="SelectedTextColor">#FF7DD3FC</Color>
 
     <!-- ── Semantic ────────────────────────────────────────────────── -->
     <Color x:Key="SuccessColor">#FF4ACB8B</Color>
@@ -52,7 +59,8 @@
 
     <!-- ── Switch ──────────────────────────────────────────────────── -->
     <Color x:Key="SwitchTrackOffColor">#1FFFFFFF</Color>
-    <Color x:Key="SwitchThumbOffColor">#FFA0A6B1</Color>
+    <Color x:Key="SwitchThumbOffColor">#FFA8B0BC</Color>
+    <Color x:Key="KnobColor">#FFF4F4F5</Color>
 
     <!-- Brushes (frozen, shared) -->
     <SolidColorBrush x:Key="BaseBrush" Color="{StaticResource BaseColor}" />
@@ -72,6 +80,10 @@
     <SolidColorBrush x:Key="AccentSubtleBrush" Color="{StaticResource AccentSubtleColor}" />
     <SolidColorBrush x:Key="AccentTextBrush" Color="{StaticResource AccentTextColor}" />
     <SolidColorBrush x:Key="OnAccentBrush" Color="{StaticResource OnAccentColor}" />
+    <SolidColorBrush x:Key="SelectedFillBrush" Color="{StaticResource SelectedFillColor}" />
+    <SolidColorBrush x:Key="SelectedStrokeBrush" Color="{StaticResource SelectedStrokeColor}" />
+    <SolidColorBrush x:Key="SelectedTextBrush" Color="{StaticResource SelectedTextColor}" />
+    <SolidColorBrush x:Key="KnobBrush" Color="{StaticResource KnobColor}" />
     <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
     <SolidColorBrush x:Key="SuccessSubtleBrush" Color="{StaticResource SuccessSubtleColor}" />
     <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
@@ -80,15 +92,24 @@
     <SolidColorBrush x:Key="DangerSubtleBrush" Color="{StaticResource DangerSubtleColor}" />
 
     <!-- ── Typography ──────────────────────────────────────────────── -->
-    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI</FontFamily>
-    <FontFamily x:Key="NumericFont">Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI</FontFamily>
-    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Microsoft YaHei UI</FontFamily>
+    <!-- All system / user-installed fonts: zero bytes added to the EXE. Families that are not
+         installed are skipped per glyph, so the chain degrades to Segoe UI Variable / YaHei UI. -->
+    <FontFamily x:Key="UiFont">MiSans, Segoe UI Variable Text, Microsoft YaHei UI</FontFamily>
+    <!-- Semibold text. App.FontSetup swaps this for "Segoe UI Variable Text, Microsoft YaHei UI"
+         when the installed MiSans has no real Semibold face (WPF would smear a fake bold). -->
+    <FontFamily x:Key="UiFontStrong">MiSans, Segoe UI Variable Text, Microsoft YaHei UI</FontFamily>
+    <!-- Big values (DPI / polling / LOD): Display optical size, always tabular figures. -->
+    <FontFamily x:Key="NumericFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+    <!-- Identifiers and shortcuts (VID:PID, F5, Ctrl+Z). -->
+    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
 
-    <sys:Double x:Key="FontCaption">11</sys:Double>
+    <!-- 12 is the floor for any CJK text; body, buttons and option values are 13. -->
+    <sys:Double x:Key="FontCaption">12</sys:Double>
     <sys:Double x:Key="FontSmall">12</sys:Double>
     <sys:Double x:Key="FontBody">13</sys:Double>
     <sys:Double x:Key="FontTitle">15</sys:Double>
     <sys:Double x:Key="FontMetric">24</sys:Double>
+    <sys:Double x:Key="FontMono">12</sys:Double>
 
     <!-- ── Shape (concentric: inner = outer − padding) ─────────────── -->
     <CornerRadius x:Key="RadiusCard">12</CornerRadius>
@@ -102,7 +123,7 @@
         <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}" />
     </Style>
     <Style x:Key="Text.Label" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -110,8 +131,14 @@
         <Setter Property="FontSize" Value="{StaticResource FontBody}" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
     </Style>
+    <Style x:Key="Text.Strong" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource UiFontStrong}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    </Style>
     <Style x:Key="Text.Title" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{StaticResource FontTitle}" />
+        <Setter Property="FontFamily" Value="{DynamicResource UiFontStrong}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -129,7 +156,13 @@
         <Setter Property="Typography.NumeralStyle" Value="Lining" />
     </Style>
     <Style x:Key="Text.Kbd" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+        <Setter Property="FontSize" Value="{StaticResource FontMono}" />
+        <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}" />
+    </Style>
+    <Style x:Key="Text.Mono" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+        <Setter Property="FontSize" Value="{StaticResource FontMono}" />
         <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}" />
     </Style>
 
