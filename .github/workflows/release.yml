@@ -88,9 +88,11 @@ jobs:
           [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path "dist/$name"), "$PWD/dist/$name.zip", 'Optimal', $true)
           Copy-Item publish/MouseLens.exe dist/
           Remove-Item "dist/$name" -Recurse
-          Get-ChildItem dist -File | ForEach-Object {
+          # LF line endings so `sha256sum -c SHA256SUMS.txt` works on Linux / Git Bash too
+          $sums = Get-ChildItem dist -File | ForEach-Object {
             "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
-          } | Set-Content dist/SHA256SUMS.txt -Encoding utf8NoBOM
+          }
+          [IO.File]::WriteAllText("$PWD/dist/SHA256SUMS.txt", ($sums -join "`n") + "`n")
           Get-Content dist/SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v7
