@@ -5,6 +5,10 @@ using MouseLens.Core.Registry;
 
 namespace MouseLens.Core.Services;
 
+/// <summary>
+/// Device discovery + protocol dispatch. Not thread-safe: callers must serialise access
+/// (the app runs every call on a worker under a single gate).
+/// </summary>
 public sealed class MouseManager
 {
     private readonly DeviceDatabase _db;
@@ -67,9 +71,10 @@ public sealed class MouseManager
                 Sensor = dbEntry?.Sensor ?? "",
                 ConnectionType = !string.IsNullOrWhiteSpace(dbEntry?.Connection) ? dbEntry.Connection : "USB",
                 MaxDpi = dbEntry?.MaxDpi ?? 30000,
+                MinDpi = 50,
                 DpiStep = dbEntry?.DpiStep ?? 50,
                 ProtocolName = "通用 HID（只读/实测模式）",
-                StatusNote = "未匹配私有协议，可使用下方实测区检测回报率与真实 DPI"
+                StatusNote = "未匹配私有协议：可在「实测校准」中测量回报率与真实 DPI"
             };
 
             if (adapter != null)
@@ -126,21 +131,104 @@ public sealed class MouseManager
             : (true, $"{msg}（回读未响应）", currentState);
     }
 
+    /// <summary>Restores every writable setting to the snapshot taken the first time the device was seen.</summary>
     public (bool Success, string Message, MouseDeviceState? VerifiedState) RestoreInitial(MouseDeviceState currentState)
     {
         if (!_initialSnapshots.TryGetValue(currentState.Id, out var snap))
             return (false, "没有可还原的初始快照", null);
+        return RestoreTo(currentState, snap);
+    }
 
-        var patch = new MouseSettingsPatch
+    /// <summary>
+    /// Diff-based restore: only fields that differ from <paramref name="target"/> are written, each
+    /// step is read back, and per-stage DPI tables are restored stage by stage before the active
+    /// stage is put back. Used for "还原打开前设置" and for undo.
+    /// </summary>
+    public (bool Success, string Message, MouseDeviceState? VerifiedState) RestoreTo(MouseDeviceState currentState, MouseDeviceState target)
+    {
+        var working = currentState;
+        int written = 0;
+
+        bool stageTable = working.Capabilities.HasFlag(MouseCapabilities.DpiStages)
+                          && working.DpiStages.Count > 0
+                          && target.DpiStages.Count == working.DpiStages.Count;
+
+        if (stageTable)
         {
-            ActiveStageIndex = snap.ActiveStageIndex,
-            Dpi = snap.DpiX,
-            PollingRateHz = snap.PollingRateHz,
-            MotionSync = snap.MotionSync,
-            LinearCorrection = snap.LinearCorrection,
-            RippleControl = snap.RippleControl
-        };
-        return ApplyAndVerify(currentState, patch);
+            for (int i = 0; i < target.DpiStages.Count; i++)
+            {
+                if (working.DpiStages[i] == target.DpiStages[i]) continue;
+                var (ok, msg, verified) = ApplyAndVerify(working, new MouseSettingsPatch { ActiveStageIndex = i, Dpi = target.DpiStages[i] });
+                if (!ok || verified == null) return (false, $"还原档位 {i + 1} 失败：{msg}", null);
+                working = verified;
+                written++;
+            }
+        }
+
+        var patch = new MouseSettingsPatch();
+        if (target.ActiveStageIndex.HasValue && working.ActiveStageIndex != target.ActiveStageIndex)
+            patch.ActiveStageIndex = target.ActiveStageIndex;
+        if (!stageTable && target.DpiX.HasValue && working.DpiX != target.DpiX && working.Capabilities.HasFlag(MouseCapabilities.WriteDpi))
+            patch.Dpi = target.DpiX;
+        if (target.PollingRateHz.HasValue && working.PollingRateHz != target.PollingRateHz && working.Capabilities.HasFlag(MouseCapabilities.WritePollingRate))
+            patch.PollingRateHz = target.PollingRateHz;
+        if (target.MotionSync.HasValue && working.MotionSync != target.MotionSync && working.Capabilities.HasFlag(MouseCapabilities.MotionSync))
+            patch.MotionSync = target.MotionSync;
+        if (target.LinearCorrection.HasValue && working.LinearCorrection != target.LinearCorrection && working.Capabilities.HasFlag(MouseCapabilities.LinearCorrection))
+            patch.LinearCorrection = target.LinearCorrection;
+        if (target.RippleControl.HasValue && working.RippleControl != target.RippleControl && working.Capabilities.HasFlag(MouseCapabilities.RippleControl))
+            patch.RippleControl = target.RippleControl;
+
+        if (patch.IsEmpty)
+            return (true, written == 0 ? "已与目标设置一致，无需写入" : $"已还原 {written} 项（已回读验证）", working);
+
+        var (fok, fmsg, fverified) = ApplyAndVerify(working, patch);
+        return fok ? (true, "已还原设置（已回读验证）", fverified) : (false, fmsg, null);
+    }
+
+    /// <summary>
+    /// Plain-text HID descriptor summary (VID/PID, usage pages, report lengths, MI/COL tags) for one
+    /// device or all detected mice — meant to be pasted into an issue / AI chat to add a protocol.
+    /// </summary>
+    public string BuildDiagnosticsReport(string? deviceId = null)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"MouseLens HID 诊断 · {DateTime.Now:yyyy-MM-dd HH:mm} · Windows {Environment.OSVersion.Version}");
+        sb.AppendLine($"设备库: {_db.Count} 条");
+
+        var groups = deviceId == null
+            ? _lastInterfaceGroups.ToList()
+            : _lastInterfaceGroups.Where(kv => kv.Key.Equals(deviceId, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (groups.Count == 0)
+        {
+            sb.AppendLine("（未检测到鼠标接口，请先刷新）");
+            return sb.ToString();
+        }
+
+        foreach (var (key, ifaces) in groups.OrderBy(g => g.Key))
+        {
+            var first = ifaces[0];
+            var entry = _db.Find(first.VendorId, first.ProductId);
+            var adapter = _adapters.FirstOrDefault(a => a.CanHandle(ifaces, entry));
+            sb.AppendLine();
+            sb.AppendLine($"## [{key}] {(string.IsNullOrWhiteSpace(first.ManufacturerName) ? "-" : first.ManufacturerName)} / {(string.IsNullOrWhiteSpace(first.ProductName) ? "-" : first.ProductName)}");
+            sb.AppendLine($"设备库: {(entry == null ? "未收录" : $"{entry.Brand} {entry.Model} (protocol={entry.Protocol})")}");
+            sb.AppendLine($"协议适配: {adapter?.Name ?? "无（通用只读）"}");
+            sb.AppendLine($"接口 ({ifaces.Count}):");
+            foreach (var i in ifaces.OrderBy(i => i.DevicePath, StringComparer.OrdinalIgnoreCase))
+                sb.AppendLine($"  - {PathTag(i.DevicePath),-14} UsagePage=0x{i.UsagePage:X4} Usage=0x{i.Usage:X4} In={i.InputReportLength} Out={i.OutputReportLength} Feature={i.FeatureReportLength} Ver=0x{i.VersionNumber:X4}");
+        }
+        return sb.ToString();
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex PathTagRegex =
+        new(@"(mi_[0-9a-f]{2})|(col[0-9a-f]{2})", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static string PathTag(string path)
+    {
+        var tags = PathTagRegex.Matches(path).Select(m => m.Value.ToUpperInvariant()).ToList();
+        return tags.Count == 0 ? "-" : string.Join("&", tags);
     }
 
     private static string GuessBrand(ushort vid) => vid switch

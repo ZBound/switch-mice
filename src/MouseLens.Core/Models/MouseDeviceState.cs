@@ -33,6 +33,7 @@ public sealed class MouseDeviceState
 
     public int? DpiX { get; set; }
     public int? DpiY { get; set; }
+    public int MinDpi { get; set; } = 50;
     public int MaxDpi { get; set; } = 30000;
     public int DpiStep { get; set; } = 50;
     public int? ActiveStageIndex { get; set; }
@@ -64,6 +65,7 @@ public sealed class MouseDeviceState
         Capabilities = Capabilities,
         DpiX = DpiX,
         DpiY = DpiY,
+        MinDpi = MinDpi,
         MaxDpi = MaxDpi,
         DpiStep = DpiStep,
         ActiveStageIndex = ActiveStageIndex,
@@ -88,4 +90,8 @@ public sealed class MouseSettingsPatch
     public bool? MotionSync { get; set; }
     public bool? LinearCorrection { get; set; }
     public bool? RippleControl { get; set; }
+
+    public bool IsEmpty =>
+        Dpi == null && ActiveStageIndex == null && PollingRateHz == null &&
+        MotionSync == null && LinearCorrection == null && RippleControl == null;
 }

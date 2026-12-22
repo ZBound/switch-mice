@@ -65,7 +65,7 @@ public sealed class CompxCommonAdapter : IMouseProtocolAdapter
             state.BatteryPercent = resp[6];
             state.IsCharging = resp[7] == 1;
             state.Capabilities |= MouseCapabilities.ReadBattery;
-            state.StatusNote = "公版 HID 电量直读成功（DPI 建议用下方实测校准）";
+            state.StatusNote = "公版 HID 电量直读成功（DPI 可在「实测校准」中测量）";
             return true;
         }
 

@@ -82,6 +82,7 @@ public sealed class RazerProtocolAdapter : IMouseProtocolAdapter
         state.ProtocolName = Name;
         state.DpiX = (dpiResp[10] << 8) | dpiResp[11];
         state.DpiY = (dpiResp[12] << 8) | dpiResp[13];
+        state.MinDpi = 100;
         state.Capabilities |= MouseCapabilities.ReadDpi | MouseCapabilities.WriteDpi;
         state.SupportedPollingRates = new List<int> { 125, 500, 1000 };
 

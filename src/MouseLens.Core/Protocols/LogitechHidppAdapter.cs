@@ -95,6 +95,7 @@ public sealed class LogitechHidppAdapter : IMouseProtocolAdapter
                 {
                     state.DpiX = dpi;
                     state.DpiY = dpi;
+                    state.MinDpi = 100;
                     state.Capabilities |= MouseCapabilities.ReadDpi | MouseCapabilities.WriteDpi;
                     readAny = true;
                 }
