@@ -44,6 +44,9 @@ public sealed class MainViewModel : ObservableObject, IDeviceHost
         RevealDatabaseCommand = new RelayCommand(RevealDatabase);
         CopyAllDiagnosticsCommand = new AsyncRelayCommand(async () =>
             await CopyToClipboardAsync(await _svc.GetDiagnosticsAsync(null), "已复制全部鼠标的 HID 诊断信息"));
+        OpenAboutCommand = new RelayCommand(() => IsAboutOpen = true);
+        CloseAboutCommand = new RelayCommand(() => IsAboutOpen = false);
+        OpenUrlCommand = new RelayCommand(p => OpenUrl(p as string ?? RepoUrl));
 
         AsyncRelayCommand.UnhandledError = ex => Toast.Show($"操作失败：{ex.Message}", ToastKind.Error);
     }
@@ -58,6 +61,34 @@ public sealed class MainViewModel : ObservableObject, IDeviceHost
     public ICommand SelectTabCommand { get; }
     public ICommand RevealDatabaseCommand { get; }
     public ICommand CopyAllDiagnosticsCommand { get; }
+    public ICommand OpenAboutCommand { get; }
+    public ICommand CloseAboutCommand { get; }
+    public ICommand OpenUrlCommand { get; }
+
+    // ─────────────────────────── About ───────────────────────────
+
+    public const string RepoUrl = "https://github.com/ZBound/switch-mice";
+    public string RepoUrlText => RepoUrl;
+    public string ReleasesUrl => RepoUrl + "/releases/latest";
+    public string IssuesUrl => RepoUrl + "/issues";
+
+    public string VersionText { get; } = "v" + (typeof(MainViewModel).Assembly.GetName().Version is { } v
+        ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.0.0");
+
+    private bool _isAboutOpen;
+    public bool IsAboutOpen { get => _isAboutOpen; set => Set(ref _isAboutOpen, value); }
+
+    private void OpenUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Toast.Show($"无法打开浏览器：{ex.Message}", ToastKind.Error);
+        }
+    }
 
     public int SelectedTab
     {

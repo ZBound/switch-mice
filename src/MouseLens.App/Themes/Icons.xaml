@@ -28,4 +28,6 @@
     <StreamGeometry x:Key="Icon.Pin">M2.5,8 A5.5,5.5 0 1 1 13.5,8 A5.5,5.5 0 1 1 2.5,8 Z M5.5,8 A2.5,2.5 0 1 1 10.5,8 A2.5,2.5 0 1 1 5.5,8 Z</StreamGeometry>
     <StreamGeometry x:Key="Icon.Sync">M2.5,6 H11.5 M9,3.5 L11.5,6 L9,8.5 M13.5,10 H4.5 M7,7.5 L4.5,10 L7,12.5</StreamGeometry>
     <StreamGeometry x:Key="Icon.Keyboard">M1.8,4 H14.2 V12 H1.8 Z M4.5,6.5 h0.01 M7,6.5 h0.01 M9.5,6.5 h0.01 M12,6.5 h0.01 M5,9.5 H11</StreamGeometry>
+    <StreamGeometry x:Key="Icon.External">M9.5,2.5 H13.5 V6.5 M13.5,2.5 L7.5,8.5 M11.5,9.5 V12.5 C11.5,13.1 11.1,13.5 10.5,13.5 H3.5 C2.9,13.5 2.5,13.1 2.5,12.5 V5.5 C2.5,4.9 2.9,4.5 3.5,4.5 H6.5</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Code">M5.5,4.5 L2,8 L5.5,11.5 M10.5,4.5 L14,8 L10.5,11.5 M9.2,2.8 L6.8,13.2</StreamGeometry>
 </ResourceDictionary>

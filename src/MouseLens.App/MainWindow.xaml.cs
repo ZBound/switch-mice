@@ -98,7 +98,8 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.Escape && !typing)
         {
-            if (_vm.Toast.IsOpen) _vm.Toast.Dismiss();
+            if (_vm.IsAboutOpen) _vm.IsAboutOpen = false;
+            else if (_vm.Toast.IsOpen) _vm.Toast.Dismiss();
             else Keyboard.ClearFocus();
             e.Handled = true;
             return;
@@ -127,6 +128,8 @@ public partial class MainWindow : Window
         var screen = PointToScreen(local);
         SystemCommands.ShowSystemMenu(this, new Point(screen.X / dpi.DpiScaleX, screen.Y / dpi.DpiScaleY));
     }
+
+    private void AboutScrim_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => _vm.IsAboutOpen = false;
 
     private void ToastHost_MouseEnter(object sender, MouseEventArgs e) => _vm.Toast.Pause();
     private void ToastHost_MouseLeave(object sender, MouseEventArgs e) => _vm.Toast.Resume();

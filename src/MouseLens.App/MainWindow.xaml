@@ -112,6 +112,13 @@
                             <MenuItem Header="在资源管理器中显示设备库" Command="{Binding RevealDatabaseCommand}">
                                 <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Folder}" Size="14" /></MenuItem.Icon>
                             </MenuItem>
+                            <Separator />
+                            <MenuItem Header="GitHub 仓库" Command="{Binding OpenUrlCommand}" CommandParameter="{Binding RepoUrlText}">
+                                <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Code}" Size="14" /></MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="关于 MouseLens" Command="{Binding OpenAboutCommand}">
+                                <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Info}" Size="14" /></MenuItem.Icon>
+                            </MenuItem>
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>
@@ -240,6 +247,78 @@
                         <c:Icon Data="{StaticResource Icon.Close}" Size="12" />
                     </Button>
                 </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ═══════════════ About (in-window dialog) ═══════════════ -->
+        <Grid Grid.Row="1" Grid.RowSpan="2" Panel.ZIndex="10"
+              ui:Fx.RevealCollapse="True" ui:Fx.RevealOffset="0" ui:Fx.Reveal="{Binding IsAboutOpen}">
+            <Border Background="#99000000" MouseLeftButtonDown="AboutScrim_MouseLeftButtonDown" />
+            <Border Width="420" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                    CornerRadius="{StaticResource RadiusCard}" Padding="24,24,24,18"
+                    ui:Fx.RevealOffset="8" ui:Fx.Reveal="{Binding IsAboutOpen}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Image Source="/Assets/AppIcon.png" Width="56" Height="56" VerticalAlignment="Top"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                        <StackPanel Grid.Column="1" Margin="16,4,0,0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="MouseLens" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
+                                <Border Style="{StaticResource Badge}" Margin="8,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding VersionText}" Style="{StaticResource Text.Numeric}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="不装官方驱动，也能看清、调好你的鼠标。" Style="{StaticResource Text.Label}"
+                                       TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Style="{StaticResource Btn.Icon}" Width="26" Height="26" VerticalAlignment="Top"
+                                Margin="0,-8,-10,0" Command="{Binding CloseAboutCommand}" AutomationProperties.Name="关闭" ToolTip="关闭 (Esc)">
+                            <c:Icon Data="{StaticResource Icon.Close}" Size="12" />
+                        </Button>
+                    </Grid>
+
+                    <Border Style="{StaticResource Divider}" Margin="0,20,0,8" />
+
+                    <Button Style="{StaticResource Btn.Ghost}" BorderThickness="0" Padding="8,8" HorizontalContentAlignment="Stretch"
+                            Command="{Binding OpenUrlCommand}" CommandParameter="{Binding RepoUrlText}" ToolTip="{Binding RepoUrlText}"
+                            AutomationProperties.Name="打开 GitHub 仓库">
+                        <DockPanel>
+                            <c:Icon DockPanel.Dock="Left" Data="{StaticResource Icon.Code}" Size="14" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            <c:Icon DockPanel.Dock="Right" Data="{StaticResource Icon.External}" Size="12" VerticalAlignment="Center" />
+                            <TextBlock VerticalAlignment="Center">
+                                <Run Text="源代码" /><Run Text="  github.com/ZBound/switch-mice" Foreground="{StaticResource AccentTextBrush}" />
+                            </TextBlock>
+                        </DockPanel>
+                    </Button>
+                    <Button Style="{StaticResource Btn.Ghost}" BorderThickness="0" Padding="8,8" HorizontalContentAlignment="Stretch"
+                            Command="{Binding OpenUrlCommand}" CommandParameter="{Binding ReleasesUrl}"
+                            AutomationProperties.Name="检查新版本">
+                        <DockPanel>
+                            <c:Icon DockPanel.Dock="Left" Data="{StaticResource Icon.ArrowRight}" Size="14" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            <c:Icon DockPanel.Dock="Right" Data="{StaticResource Icon.External}" Size="12" VerticalAlignment="Center" />
+                            <TextBlock Text="检查新版本" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Button>
+                    <Button Style="{StaticResource Btn.Ghost}" BorderThickness="0" Padding="8,8" HorizontalContentAlignment="Stretch"
+                            Command="{Binding OpenUrlCommand}" CommandParameter="{Binding IssuesUrl}"
+                            AutomationProperties.Name="反馈问题">
+                        <DockPanel>
+                            <c:Icon DockPanel.Dock="Left" Data="{StaticResource Icon.Alert}" Size="14" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            <c:Icon DockPanel.Dock="Right" Data="{StaticResource Icon.External}" Size="12" VerticalAlignment="Center" />
+                            <TextBlock Text="反馈问题 / 补充设备" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Button>
+
+                    <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,14,0,0" LineHeight="18">
+                        协议与设备数据参考 Octans、OpenRazer、libratbag、rapoo-software-linux 等开源项目，感谢它们的作者。
+                    </TextBlock>
+                </StackPanel>
             </Border>
         </Grid>
 
