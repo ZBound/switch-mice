@@ -30,6 +30,8 @@ public sealed class MouseDeviceState
     public string ConnectionType { get; set; } = "USB";
     public string ProtocolName { get; set; } = "Generic HID";
     public string StatusNote { get; set; } = "";
+    /// <summary>Protocol-level sub-device address, e.g. the HID++ receiver slot the mouse answered on.</summary>
+    public int? ProtocolDeviceIndex { get; set; }
 
     public MouseCapabilities Capabilities { get; set; } = MouseCapabilities.None;
 
@@ -64,6 +66,7 @@ public sealed class MouseDeviceState
         ConnectionType = ConnectionType,
         ProtocolName = ProtocolName,
         StatusNote = StatusNote,
+        ProtocolDeviceIndex = ProtocolDeviceIndex,
         Capabilities = Capabilities,
         DpiX = DpiX,
         DpiY = DpiY,
