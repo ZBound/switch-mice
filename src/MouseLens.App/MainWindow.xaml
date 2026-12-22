@@ -55,10 +55,8 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                <Border Width="22" Height="22" CornerRadius="6" Background="{StaticResource AccentSubtleBrush}">
-                    <c:Icon Data="{StaticResource Icon.Mouse}" Size="14" Foreground="{StaticResource AccentTextBrush}"
-                            HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
+                <Image Source="/Assets/AppIcon.png" Width="22" Height="22"
+                       RenderOptions.BitmapScalingMode="HighQuality" />
                 <TextBlock Text="MouseLens" Style="{StaticResource Text.Strong}" FontSize="{StaticResource FontBody}" Margin="10,0,8,1" VerticalAlignment="Center" />
                 <Border ToolTip="{Binding DatabaseNote}" WindowChrome.IsHitTestVisibleInChrome="True">
                     <Border.Style>
