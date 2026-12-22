@@ -24,7 +24,9 @@ public partial class App : Application
 
         if (Flag("--dump"))
         {
-            RunDump(includeDiagnostics: Flag("--diag"), trace: Flag("--trace"));
+            int outAt = Array.FindIndex(e.Args, a => a.Equals("--out", StringComparison.OrdinalIgnoreCase));
+            string? outPath = outAt >= 0 && outAt + 1 < e.Args.Length ? e.Args[outAt + 1] : null;
+            RunDump(includeDiagnostics: Flag("--diag"), trace: Flag("--trace"), outPath);
             Shutdown(0);
             return;
         }
@@ -62,25 +64,57 @@ public partial class App : Application
         }
     }
 
-    private static void RunDump(bool includeDiagnostics, bool trace)
+    /// <summary>
+    /// Console scan report. With <paramref name="outPath"/> it is also written to that file (UTF-8 with
+    /// BOM for Notepad): a GUI-subsystem EXE's output does not reliably follow cmd's "&gt;" redirection,
+    /// so the one-click diagnostics script relies on this instead.
+    /// </summary>
+    private static void RunDump(bool includeDiagnostics, bool trace, string? outPath)
     {
         AttachConsole(-1);
         Console.OutputEncoding = Encoding.UTF8;
-        if (trace) MouseLens.Core.Hid.HidTrace.Sink = line => Console.WriteLine("  · " + line);
-        var mgr = new MouseManager();
-        var winPtr = WindowsPointerService.Read();
-        Console.WriteLine($"MouseLens DB: {mgr.DatabaseDeviceCount} models ({mgr.Database.SourceDescription}) | WinPointer: {winPtr.ScaleLabel} | Accel: {winPtr.EnhancePointerPrecision}");
-        foreach (string w in mgr.Database.Warnings) Console.WriteLine($"  ! {w}");
-        var mice = mgr.ScanConnectedMice();
-        Console.WriteLine($"Detected mice: {mice.Count}");
-        foreach (var m in mice)
+        var sb = new StringBuilder();
+        var gate = new object();
+        void Line(string text = "")
         {
-            Console.WriteLine($"- {m.DisplayName} [{m.VidPid}] | {m.ConnectionType} | {m.Sensor} | Proto={m.ProtocolName} | DPI=({m.DpiX},{m.DpiY}) | Poll={m.PollingRateHz}Hz | LOD={m.LiftOffDistance} | MS={m.MotionSync} Lin={m.LinearCorrection} Rip={m.RippleControl} | Stages=[{string.Join(",", m.DpiStages)}] | Rates=[{string.Join(",", m.SupportedPollingRates)}] | DpiRange={m.MinDpi}-{m.MaxDpi}/{m.DpiStep} | Bat={(m.BatteryPercent is int b ? $"{b}%" : "")}{(m.IsCharging == true ? "(充电)" : "")} | Note={m.StatusNote}");
+            lock (gate) sb.AppendLine(text);
+            Console.WriteLine(text);
         }
-        if (includeDiagnostics)
+
+        if (trace) MouseLens.Core.Hid.HidTrace.Sink = line => Line("  · " + line);
+        try
         {
-            Console.WriteLine();
-            Console.Write(mgr.BuildDiagnosticsReport());
+            Line($"MouseLens {typeof(App).Assembly.GetName().Version} · {DateTime.Now:yyyy-MM-dd HH:mm:ss} · Windows {Environment.OSVersion.Version}");
+            var mgr = new MouseManager();
+            var winPtr = WindowsPointerService.Read();
+            Line($"MouseLens DB: {mgr.DatabaseDeviceCount} models ({mgr.Database.SourceDescription}) | WinPointer: {winPtr.ScaleLabel} | Accel: {winPtr.EnhancePointerPrecision}");
+            foreach (string w in mgr.Database.Warnings) Line($"  ! {w}");
+            var mice = mgr.ScanConnectedMice();
+            Line($"Detected mice: {mice.Count}");
+            foreach (var m in mice)
+            {
+                Line($"- {m.DisplayName} [{m.VidPid}] | {m.ConnectionType} | {m.Sensor} | Proto={m.ProtocolName} | DPI=({m.DpiX},{m.DpiY}) | Poll={m.PollingRateHz}Hz | LOD={m.LiftOffDistance} | MS={m.MotionSync} Lin={m.LinearCorrection} Rip={m.RippleControl} | Stages=[{string.Join(",", m.DpiStages)}] | Rates=[{string.Join(",", m.SupportedPollingRates)}] | DpiRange={m.MinDpi}-{m.MaxDpi}/{m.DpiStep} | Bat={(m.BatteryPercent is int b ? $"{b}%" : "")}{(m.IsCharging == true ? "(充电)" : "")} | Note={m.StatusNote}");
+            }
+            if (includeDiagnostics)
+            {
+                Line();
+                foreach (string l in mgr.BuildDiagnosticsReport().TrimEnd().Split('\n'))
+                    Line(l.TrimEnd('\r'));
+            }
+        }
+        catch (Exception ex)
+        {
+            Line($"!! 扫描异常: {ex}");
+        }
+        finally
+        {
+            MouseLens.Core.Hid.HidTrace.Sink = null;
+            if (outPath != null)
+            {
+                string text;
+                lock (gate) text = sb.ToString();
+                File.WriteAllText(outPath, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            }
         }
     }
 }
