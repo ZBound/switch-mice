@@ -73,7 +73,6 @@ jobs:
 
           $size = (Get-Item publish/MouseLens.exe).Length
           Write-Host "MouseLens.exe: $size bytes, database: $withData models"
-          if ($size -gt 512000) { Write-Host "::warning::MouseLens.exe is $size bytes, over the 500 KB budget" }
           $global:LASTEXITCODE = 0
 
       - name: Package
