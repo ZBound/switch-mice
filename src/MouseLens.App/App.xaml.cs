@@ -24,7 +24,7 @@ public partial class App : Application
 
         if (Flag("--dump"))
         {
-            RunDump(includeDiagnostics: Flag("--diag"));
+            RunDump(includeDiagnostics: Flag("--diag"), trace: Flag("--trace"));
             Shutdown(0);
             return;
         }
@@ -62,10 +62,11 @@ public partial class App : Application
         }
     }
 
-    private static void RunDump(bool includeDiagnostics)
+    private static void RunDump(bool includeDiagnostics, bool trace)
     {
         AttachConsole(-1);
         Console.OutputEncoding = Encoding.UTF8;
+        if (trace) MouseLens.Core.Hid.HidTrace.Sink = line => Console.WriteLine("  · " + line);
         var mgr = new MouseManager();
         var winPtr = WindowsPointerService.Read();
         Console.WriteLine($"MouseLens DB: {mgr.DatabaseDeviceCount} models ({mgr.Database.SourceDescription}) | WinPointer: {winPtr.ScaleLabel} | Accel: {winPtr.EnhancePointerPrecision}");
@@ -74,7 +75,7 @@ public partial class App : Application
         Console.WriteLine($"Detected mice: {mice.Count}");
         foreach (var m in mice)
         {
-            Console.WriteLine($"- {m.DisplayName} [{m.VidPid}] | {m.ConnectionType} | {m.Sensor} | Proto={m.ProtocolName} | DPI=({m.DpiX},{m.DpiY}) | Poll={m.PollingRateHz}Hz | LOD={m.LiftOffDistance} | MS={m.MotionSync} Lin={m.LinearCorrection} Rip={m.RippleControl} | Stages=[{string.Join(",", m.DpiStages)}]");
+            Console.WriteLine($"- {m.DisplayName} [{m.VidPid}] | {m.ConnectionType} | {m.Sensor} | Proto={m.ProtocolName} | DPI=({m.DpiX},{m.DpiY}) | Poll={m.PollingRateHz}Hz | LOD={m.LiftOffDistance} | MS={m.MotionSync} Lin={m.LinearCorrection} Rip={m.RippleControl} | Stages=[{string.Join(",", m.DpiStages)}] | Rates=[{string.Join(",", m.SupportedPollingRates)}] | DpiRange={m.MinDpi}-{m.MaxDpi}/{m.DpiStep} | Bat={(m.BatteryPercent is int b ? $"{b}%" : "")}{(m.IsCharging == true ? "(充电)" : "")} | Note={m.StatusNote}");
         }
         if (includeDiagnostics)
         {
