@@ -1,0 +1,127 @@
+# Push a tag like v1.2.3 → build the single-file EXE, smoke-test it, and publish a GitHub Release.
+# Run it by hand (Actions → Release → Run workflow) to get the build as an artifact without releasing.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # release notes list the commits since the previous tag
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0-ci.$GITHUB_RUN_NUMBER"; fi
+          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag must look like v1.2.3 or v1.2.3-beta.1, got '$GITHUB_REF_NAME'"; exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          [[ "$v" == *-* ]] && echo "prerelease=true" >> "$GITHUB_OUTPUT" || echo "prerelease=false" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: dotnet build MouseLens.sln -c Release -p:Version=${{ steps.ver.outputs.version }}
+
+      - name: Publish single-file EXE
+        run: >
+          dotnet publish src/MouseLens.App/MouseLens.App.csproj -c Release -r win-x64 --self-contained false
+          -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false
+          -p:Version=${{ steps.ver.outputs.version }} -o publish
+
+      # The runner has no mice: this checks that the EXE starts, reads the external database,
+      # and falls back to the built-in copy when it is copied somewhere on its own.
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          function Get-DbCount([string]$exe) {
+            $out = & $exe --dump | Out-String
+            Write-Host $out
+            if ($LASTEXITCODE -ne 0) { throw "$exe --dump exited with $LASTEXITCODE" }
+            if ($out -notmatch 'MouseLens DB: (\d+) models') { throw "$exe --dump printed no database line" }
+            [int]$Matches[1]
+          }
+          $withData = Get-DbCount (Resolve-Path publish/MouseLens.exe)
+          if ($withData -eq 0) { throw 'device database is empty' }
+
+          $lone = Join-Path $env:RUNNER_TEMP 'lone'
+          New-Item -ItemType Directory -Force $lone | Out-Null
+          Copy-Item publish/MouseLens.exe $lone
+          Push-Location $lone
+          try { $builtIn = Get-DbCount (Join-Path $lone 'MouseLens.exe') } finally { Pop-Location }
+          if ($builtIn -ne $withData) { throw "built-in database has $builtIn models, Data\devices.json has $withData" }
+
+          $size = (Get-Item publish/MouseLens.exe).Length
+          Write-Host "MouseLens.exe: $size bytes, database: $withData models"
+          if ($size -gt 512000) { Write-Host "::warning::MouseLens.exe is $size bytes, over the 500 KB budget" }
+          $global:LASTEXITCODE = 0
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $name = "MouseLens-${{ steps.ver.outputs.version }}-win-x64"
+          New-Item -ItemType Directory -Force "dist/$name" | Out-Null
+          Copy-Item publish/MouseLens.exe "dist/$name/"
+          Copy-Item publish/Data "dist/$name/Data" -Recurse
+          # ZipFile writes / separators; Compress-Archive on Windows PowerShell writes backslashes
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path "dist/$name"), "$PWD/dist/$name.zip", 'Optimal', $true)
+          Copy-Item publish/MouseLens.exe dist/
+          Remove-Item "dist/$name" -Recurse
+          Get-ChildItem dist -File | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content dist/SHA256SUMS.txt -Encoding utf8NoBOM
+          Get-Content dist/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MouseLens-${{ steps.ver.outputs.version }}
+          path: dist/*
+
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          prev=$(git tag --list 'v*' --sort=-v:refname | awk -v t="$tag" 'f { print; exit } $0 == t { f = 1 }')
+          range="${prev:+$prev..}$tag"
+          {
+            echo "## 下载"
+            echo
+            echo "- \`MouseLens-$VERSION-win-x64.zip\`：MouseLens.exe + 可编辑的 \`Data\\devices.json\`（推荐）"
+            echo "- \`MouseLens.exe\`：单个文件，单独运行时使用内置设备库"
+            echo
+            echo "需要 [.NET 8 桌面运行时（x64）](https://dotnet.microsoft.com/download/dotnet/8.0)。校验值见 \`SHA256SUMS.txt\`。"
+            echo
+            echo "## 更新内容${prev:+（自 $prev 起）}"
+            echo
+            git log --no-merges --format='- %s (%h)' "$range"
+          } > notes.md
+          cat notes.md
+          flags=()
+          [ "${{ steps.ver.outputs.prerelease }}" = "true" ] && flags+=(--prerelease)
+          gh release create "$tag" dist/*.zip dist/MouseLens.exe dist/SHA256SUMS.txt \
+            --title "MouseLens $tag" --notes-file notes.md --verify-tag "${flags[@]}"
