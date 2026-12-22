@@ -14,7 +14,16 @@ public sealed class RapooProtocolAdapter : IMouseProtocolAdapter
     private const byte ConnWireless = 0xA5;
     private const byte ConnWired = 0xFF;
 
+    // Lift-off index (1-based, EEPROM offset 644) to mm. The scale depends on the sensor generation:
+    // PAW3950U / PAW3955U models use the "LV" scale, legacy PAW3398 models the "MV" scale.
     private static readonly double[] LodScaleLv = { 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7 };
+    private static readonly double[] LodScaleMv = { 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0 };
+
+    internal static double[] LodScaleFor(string sensor) =>
+        sensor.Contains("3398", StringComparison.OrdinalIgnoreCase) ? LodScaleMv : LodScaleLv;
+
+    /// <summary>First scan of a device waits this long for its first status heartbeat (~every 3 s).</summary>
+    private const int StatusFirstWaitMs = 3500;
     private static readonly Dictionary<byte, int> PollingCodeToHz = new()
     {
         [8] = 125, [4] = 250, [2] = 500, [1] = 1000, [132] = 2000, [130] = 4000, [129] = 8000
@@ -65,6 +74,7 @@ public sealed class RapooProtocolAdapter : IMouseProtocolAdapter
             resp[0] = 0x08; // Report ID 8
             if (!NativeHid.HidD_GetFeature(hFeat, resp, 33))
                 return null;
+            if (HidTrace.On) HidTrace.Log($"RAPOO TX {HidTrace.Hex(pkt[..8])} -> RX {HidTrace.Hex(resp)}");
             if (resp[0] == 0x01)
                 return resp;
             if (resp[0] != 0x02) // not busy
@@ -93,6 +103,10 @@ public sealed class RapooProtocolAdapter : IMouseProtocolAdapter
         var outIf = FindOutInterface(interfaces);
         var featIf = FindFeatInterface(interfaces);
         if (outIf == null || featIf == null) return false;
+
+        long started = Environment.TickCount64;
+        var statusIfaces = RapooStatusMonitor.Candidates(interfaces);
+        RapooStatusMonitor.Ensure(statusIfaces); // listen while the EEPROM reads below run
 
         using var hOut = NativeHid.OpenReadWrite(outIf.DevicePath);
         using var hFeat = NativeHid.OpenQuery(featIf.DevicePath);
@@ -137,9 +151,10 @@ public sealed class RapooProtocolAdapter : IMouseProtocolAdapter
                 state.Capabilities |= MouseCapabilities.ReadPollingRate | MouseCapabilities.WritePollingRate;
             }
             int lodIdx = perf[8];
-            if (lodIdx >= 1 && lodIdx <= LodScaleLv.Length)
+            var lodScale = LodScaleFor(state.Sensor);
+            if (lodIdx >= 1 && lodIdx <= lodScale.Length)
             {
-                state.LiftOffDistance = $"{LodScaleLv[lodIdx - 1]:0.0} mm";
+                state.LiftOffDistance = $"{lodScale[lodIdx - 1]:0.0} mm";
                 state.Capabilities |= MouseCapabilities.LiftOffDistance;
             }
             state.MotionSync = perf[9] != 0;
@@ -152,6 +167,14 @@ public sealed class RapooProtocolAdapter : IMouseProtocolAdapter
             state.LinearCorrection = (corr & 0x01) != 0;
             state.RippleControl = ((corr >> 1) & 0x01) != 0;
             state.Capabilities |= MouseCapabilities.LinearCorrection | MouseCapabilities.RippleControl;
+        }
+
+        // Battery from the status heartbeat (report 0x07, byte 8). No charging flag is known in it.
+        var status = RapooStatusMonitor.Latest(statusIfaces, started + StatusFirstWaitMs);
+        if (status != null)
+        {
+            state.BatteryPercent = status[8];
+            state.Capabilities |= MouseCapabilities.ReadBattery;
         }
 
         state.StatusNote = "板载 EEPROM 直读成功";
@@ -234,5 +257,110 @@ public sealed class RapooProtocolAdapter : IMouseProtocolAdapter
 
         message = "已写入雷柏板载内存";
         return true;
+    }
+}
+
+/// <summary>
+/// Rapoo mice push a status input report (id 0x07, about every 3 s) on the vendor collection
+/// (UsagePage 0xFF00, Usage 0x0002, sometimes the 0x000E collection): byte 1 low nibble = link
+/// (0 wireless, 2 wired), bytes 3..6 = live DPI X/Y, byte 8 = battery %. It cannot be requested,
+/// so one background reader per collection keeps the latest copy; it ends when the device goes away.
+/// </summary>
+internal static class RapooStatusMonitor
+{
+    public const byte StatusReportId = 0x07;
+    private const int MaxAgeMs = 30_000;
+
+    private sealed class Listener
+    {
+        public volatile byte[]? Last;
+        public long At;
+        public readonly ManualResetEvent First = new(false);
+    }
+
+    private static readonly Dictionary<string, Listener> Listeners = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly object Gate = new();
+
+    public static List<HidDeviceInfo> Candidates(IReadOnlyList<HidDeviceInfo> interfaces) =>
+        interfaces.Where(i => i.UsagePage == 0xFF00 && i.InputReportLength >= 9)
+            .OrderBy(i => i.Usage == 0x0002 ? 0 : i.Usage == 0x000E ? 1 : 2)
+            .Take(2)
+            .ToList();
+
+    public static void Ensure(IEnumerable<HidDeviceInfo> candidates)
+    {
+        lock (Gate)
+        {
+            foreach (var c in candidates)
+            {
+                if (Listeners.ContainsKey(c.DevicePath)) continue;
+                var l = new Listener();
+                Listeners[c.DevicePath] = l;
+                var path = c.DevicePath;
+                int len = c.InputReportLength;
+                new Thread(() => Run(path, len, l)) { IsBackground = true, Name = "Rapoo status" }.Start();
+            }
+        }
+    }
+
+    /// <summary>Freshest status report; waits until <paramref name="waitUntilTick"/> only if none has arrived yet.</summary>
+    public static byte[]? Latest(IEnumerable<HidDeviceInfo> candidates, long waitUntilTick)
+    {
+        List<Listener> ls;
+        lock (Gate)
+            ls = candidates.Select(c => Listeners.GetValueOrDefault(c.DevicePath)).OfType<Listener>().ToList();
+        if (ls.Count == 0) return null;
+
+        if (ls.All(l => l.Last == null))
+        {
+            int wait = (int)Math.Max(0, waitUntilTick - Environment.TickCount64);
+            if (wait > 0) WaitHandle.WaitAny(ls.Select(l => (WaitHandle)l.First).ToArray(), wait);
+        }
+
+        long now = Environment.TickCount64;
+        return ls.Where(l => l.Last != null && now - Interlocked.Read(ref l.At) <= MaxAgeMs)
+            .OrderByDescending(l => Interlocked.Read(ref l.At))
+            .Select(l => l.Last)
+            .FirstOrDefault();
+    }
+
+    internal static bool IsStatusReport(byte[] r) => r.Length >= 9 && r[0] == StatusReportId && r[8] <= 100;
+
+    private static void Run(string path, int length, Listener l)
+    {
+        try
+        {
+            using var h = NativeHid.OpenReadWrite(path, overlapped: true);
+            if (h.IsInvalid) return;
+            using var reader = new HidInputReader(h, length);
+            while (true)
+            {
+                var data = reader.Begin();
+                if (data == null)
+                {
+                    if (reader.Failed) return;
+                    reader.Event.WaitOne();
+                    data = reader.End();
+                    if (reader.Failed) return;
+                }
+                if (data != null && HidTrace.On) HidTrace.Log($"RAPOO IN {HidTrace.Hex(data)}");
+                if (data != null && IsStatusReport(data))
+                {
+                    l.Last = data;
+                    Interlocked.Exchange(ref l.At, Environment.TickCount64);
+                    l.First.Set();
+                }
+            }
+        }
+        catch
+        {
+            // Best effort: battery simply stays unknown.
+        }
+        finally
+        {
+            lock (Gate)
+                if (Listeners.TryGetValue(path, out var cur) && ReferenceEquals(cur, l))
+                    Listeners.Remove(path);
+        }
     }
 }
