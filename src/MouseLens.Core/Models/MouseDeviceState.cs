@@ -24,6 +24,8 @@ public sealed class MouseDeviceState
     public string VidPid => $"{VendorId:X4}:{ProductId:X4}";
     public string Brand { get; set; } = "";
     public string Model { get; set; } = "";
+    /// <summary>Brand + model with the brand not repeated (see <see cref="DeviceNaming.Compose"/>).</summary>
+    public string DisplayName => DeviceNaming.Compose(Brand, Model);
     public string Sensor { get; set; } = "";
     public string ConnectionType { get; set; } = "USB";
     public string ProtocolName { get; set; } = "Generic HID";

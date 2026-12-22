@@ -82,7 +82,10 @@ public sealed class MainViewModel : ObservableObject, IDeviceHost
     public bool ShowSkeleton => _isScanning && !_hasScanned;
     public bool IsEmpty => _hasScanned && Devices.Count == 0;
 
-    public string DatabaseText => _svc.DatabaseCount > 0 ? $"{_svc.DatabaseCount} 款设备库" : "设备库";
+    public string DatabaseText => _svc.DatabaseCount > 0 ? $"{_svc.DatabaseCount} 款设备库" : "设备库未加载";
+    public string DatabaseNote => _svc.DatabaseNote;
+    /// <summary>Running on the built-in copy or with no database: shown as a warning badge.</summary>
+    public bool DatabaseDegraded => _svc.DatabaseCount == 0 || (_svc.DatabasePath == null && !IsDemo);
     public string DeviceCountText => !_hasScanned ? "扫描中" : Devices.Count == 0 ? "未检测到鼠标" : $"{Devices.Count} 只鼠标";
     public string PointerText { get => _pointerText; private set => Set(ref _pointerText, value); }
     public bool PointerWarning { get => _pointerWarning; private set => Set(ref _pointerWarning, value); }
@@ -95,7 +98,7 @@ public sealed class MainViewModel : ObservableObject, IDeviceHost
         try
         {
             await _svc.InitializeAsync();
-            OnPropertyChanged(nameof(DatabaseText));
+            OnPropertiesChanged(nameof(DatabaseText), nameof(DatabaseNote), nameof(DatabaseDegraded));
         }
         catch (Exception ex)
         {
@@ -225,7 +228,12 @@ public sealed class MainViewModel : ObservableObject, IDeviceHost
 
     private void RevealDatabase()
     {
-        string path = _svc.DatabasePath;
+        string? path = _svc.DatabasePath;
+        if (path == null)
+        {
+            Toast.Show("正在使用内置设备库：EXE 旁没有 Data\\devices.json", ToastKind.Warning);
+            return;
+        }
         try
         {
             if (File.Exists(path))

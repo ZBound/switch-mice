@@ -42,6 +42,4 @@ public sealed class DeviceRegistryEntry
 
     [JsonPropertyName("notes")]
     public string Notes { get; set; } = "";
-
-    public string VidPidKey => $"{Vid.ToUpperInvariant()}:{Pid.ToUpperInvariant()}";
 }

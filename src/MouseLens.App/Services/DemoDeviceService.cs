@@ -55,7 +55,8 @@ public sealed class DemoDeviceService : IDeviceService
     }
 
     public int DatabaseCount => 256;
-    public string DatabasePath => System.IO.Path.Combine(AppContext.BaseDirectory, "Data", "devices.json");
+    public string? DatabasePath => System.IO.Path.Combine(AppContext.BaseDirectory, "Data", "devices.json");
+    public string DatabaseNote => "演示模式：模拟设备，不读写硬件";
 
     public Task InitializeAsync() => Task.Delay(120);
 

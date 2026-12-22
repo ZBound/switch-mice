@@ -17,6 +17,7 @@ public sealed class MouseManager
     private readonly Dictionary<string, List<HidDeviceInfo>> _lastInterfaceGroups = new(StringComparer.OrdinalIgnoreCase);
 
     public int DatabaseDeviceCount => _db.Count;
+    public DeviceDatabase Database => _db;
 
     public MouseManager(DeviceDatabase? database = null)
     {
@@ -194,7 +195,8 @@ public sealed class MouseManager
     {
         var sb = new System.Text.StringBuilder();
         sb.AppendLine($"MouseLens HID 诊断 · {DateTime.Now:yyyy-MM-dd HH:mm} · Windows {Environment.OSVersion.Version}");
-        sb.AppendLine($"设备库: {_db.Count} 条");
+        sb.AppendLine($"设备库: {_db.Count} 条 · {_db.SourceDescription}");
+        foreach (string w in _db.Warnings) sb.AppendLine($"  ! {w}");
 
         var groups = deviceId == null
             ? _lastInterfaceGroups.ToList()
@@ -213,7 +215,7 @@ public sealed class MouseManager
             var adapter = _adapters.FirstOrDefault(a => a.CanHandle(ifaces, entry));
             sb.AppendLine();
             sb.AppendLine($"## [{key}] {(string.IsNullOrWhiteSpace(first.ManufacturerName) ? "-" : first.ManufacturerName)} / {(string.IsNullOrWhiteSpace(first.ProductName) ? "-" : first.ProductName)}");
-            sb.AppendLine($"设备库: {(entry == null ? "未收录" : $"{entry.Brand} {entry.Model} (protocol={entry.Protocol})")}");
+            sb.AppendLine($"设备库: {(entry == null ? "未收录" : $"{DeviceNaming.Compose(entry.Brand, entry.Model)} (protocol={entry.Protocol})")}");
             sb.AppendLine($"协议适配: {adapter?.Name ?? "无（通用只读）"}");
             sb.AppendLine($"接口 ({ifaces.Count}):");
             foreach (var i in ifaces.OrderBy(i => i.DevicePath, StringComparer.OrdinalIgnoreCase))

@@ -59,8 +59,18 @@
                     <c:Icon Data="{StaticResource Icon.Mouse}" Size="14" Foreground="{StaticResource AccentTextBrush}"
                             HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
-                <TextBlock Text="MouseLens" FontSize="13" FontWeight="SemiBold" Margin="10,0,8,1" VerticalAlignment="Center" />
-                <Border Style="{StaticResource Badge}">
+                <TextBlock Text="MouseLens" Style="{StaticResource Text.Strong}" FontSize="{StaticResource FontBody}" Margin="10,0,8,1" VerticalAlignment="Center" />
+                <Border ToolTip="{Binding DatabaseNote}" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource Badge}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DatabaseDegraded}" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource WarningSubtleBrush}" />
+                                    <Setter Property="TextElement.Foreground" Value="{StaticResource WarningBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
                     <TextBlock Text="{Binding DatabaseText}" Style="{StaticResource Text.Numeric}" />
                 </Border>
                 <Border Style="{StaticResource Badge}" Background="{StaticResource WarningSubtleBrush}"

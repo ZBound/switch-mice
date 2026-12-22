@@ -5,6 +5,9 @@ using System.Windows.Threading;
 using MouseLens.App.Infrastructure;
 using MouseLens.App.Services;
 using MouseLens.App.ViewModels;
+using System.IO;
+using System.IO.Compression;
+using MouseLens.Core.Registry;
 using MouseLens.Core.Services;
 
 namespace MouseLens.App;
@@ -16,6 +19,7 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        DeviceDatabase.EmbeddedFallback = OpenBuiltInDatabase;
         bool Flag(string name) => e.Args.Any(a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
 
         if (Flag("--dump"))
@@ -42,6 +46,13 @@ public partial class App : Application
         _ = vm.InitializeAsync();
     }
 
+    /// <summary>Gzip copy of Data\devices.json embedded at build time (see the csproj).</summary>
+    private static Stream? OpenBuiltInDatabase()
+    {
+        var gz = typeof(App).Assembly.GetManifestResourceStream("MouseLens.devices.json.gz");
+        return gz == null ? null : new GZipStream(gz, CompressionMode.Decompress);
+    }
+
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         if (MainWindow?.DataContext is MainViewModel vm)
@@ -57,12 +68,13 @@ public partial class App : Application
         Console.OutputEncoding = Encoding.UTF8;
         var mgr = new MouseManager();
         var winPtr = WindowsPointerService.Read();
-        Console.WriteLine($"MouseLens DB: {mgr.DatabaseDeviceCount} models | WinPointer: {winPtr.ScaleLabel} | Accel: {winPtr.EnhancePointerPrecision}");
+        Console.WriteLine($"MouseLens DB: {mgr.DatabaseDeviceCount} models ({mgr.Database.SourceDescription}) | WinPointer: {winPtr.ScaleLabel} | Accel: {winPtr.EnhancePointerPrecision}");
+        foreach (string w in mgr.Database.Warnings) Console.WriteLine($"  ! {w}");
         var mice = mgr.ScanConnectedMice();
         Console.WriteLine($"Detected mice: {mice.Count}");
         foreach (var m in mice)
         {
-            Console.WriteLine($"- {m.Brand} {m.Model} [{m.VidPid}] | {m.ConnectionType} | {m.Sensor} | Proto={m.ProtocolName} | DPI=({m.DpiX},{m.DpiY}) | Poll={m.PollingRateHz}Hz | LOD={m.LiftOffDistance} | MS={m.MotionSync} Lin={m.LinearCorrection} Rip={m.RippleControl} | Stages=[{string.Join(",", m.DpiStages)}]");
+            Console.WriteLine($"- {m.DisplayName} [{m.VidPid}] | {m.ConnectionType} | {m.Sensor} | Proto={m.ProtocolName} | DPI=({m.DpiX},{m.DpiY}) | Poll={m.PollingRateHz}Hz | LOD={m.LiftOffDistance} | MS={m.MotionSync} Lin={m.LinearCorrection} Rip={m.RippleControl} | Stages=[{string.Join(",", m.DpiStages)}]");
         }
         if (includeDiagnostics)
         {

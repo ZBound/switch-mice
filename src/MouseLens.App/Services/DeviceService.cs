@@ -16,7 +16,10 @@ public sealed record WriteResult(bool Success, string Message, MouseDeviceState?
 public interface IDeviceService
 {
     int DatabaseCount { get; }
-    string DatabasePath { get; }
+    /// <summary>External devices.json in use, or null when the built-in copy is used.</summary>
+    string? DatabasePath { get; }
+    /// <summary>Where the database came from plus any load warnings (tooltip text).</summary>
+    string DatabaseNote { get; }
     Task InitializeAsync();
     Task<ScanResult> ScanAsync(CancellationToken ct = default);
     Task<WriteResult> ApplyAsync(MouseDeviceState current, MouseSettingsPatch patch, CancellationToken ct = default);
@@ -36,7 +39,9 @@ public sealed class HidDeviceService : IDeviceService
     private MouseManager? _manager;
 
     public int DatabaseCount => _manager?.DatabaseDeviceCount ?? 0;
-    public string DatabasePath => Path.Combine(AppContext.BaseDirectory, "Data", "devices.json");
+    public string? DatabasePath => _manager?.Database.SourcePath;
+    public string DatabaseNote => _manager == null ? "" :
+        string.Join("\n", new[] { _manager.Database.SourceDescription }.Concat(_manager.Database.Warnings));
 
     public Task InitializeAsync() => RunAsync(_ => 0, default);
 

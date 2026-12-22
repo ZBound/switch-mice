@@ -63,7 +63,7 @@ public sealed class DeviceViewModel : ObservableObject
 
     public string Id => _state.Id;
     public MouseDeviceState State => _state;
-    public string Title => $"{_state.Brand} {_state.Model}".Trim();
+    public string Title => _state.DisplayName;
     public string ShortName => string.IsNullOrWhiteSpace(_state.Model) ? Title : _state.Model;
     public string ConnectionType => _state.ConnectionType;
     public string Sensor => _state.Sensor;
