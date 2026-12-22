@@ -1,0 +1,89 @@
+<Window x:Class="MouseLens.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MouseLens"
+        Width="740" Height="620" MinWidth="640" MinHeight="480"
+        Background="{StaticResource BgBrush}"
+        Foreground="{StaticResource TextPrimary}"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI"
+        KeyDown="Window_KeyDown">
+
+    <Grid Margin="20,12,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Minimalist Top Bar -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel Orientation="Vertical" DockPanel.Dock="Left" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}" Margin="0,1,8,0"/>
+                    <TextBlock Text="MouseLens" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                    <Border Background="#111C2A" BorderBrush="#1E344C" BorderThickness="1" CornerRadius="10" Padding="8,1.5" Margin="10,1,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="DbCountText" Text="256 款设备库" FontSize="11" Foreground="#7DD3FC"/>
+                    </Border>
+                </StackPanel>
+                <TextBlock x:Name="WinPointerText" Text="Windows 指针: 读取中..." FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="16,3,0,0"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <!-- Segmented Tab Control -->
+                <Border Background="{StaticResource SurfaceRecessedBrush}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="3" Margin="0,0,10,0">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="TabDevicesBtn" Content="已连鼠标" Style="{StaticResource SegTabActiveBtn}" Click="TabDevicesBtn_Click"/>
+                        <Button x:Name="TabLabBtn" Content="实测校准" Style="{StaticResource SegTabBtn}" Click="TabLabBtn_Click"/>
+                    </StackPanel>
+                </Border>
+                <Button x:Name="RefreshBtn" Content="刷新" Style="{StaticResource FlatBtn}" Margin="0,0,6,0" Click="RefreshBtn_Click" ToolTip="重新扫描已连鼠标 (F5)"/>
+                <Button x:Name="OpenDbBtn" Content="设备库" Style="{StaticResource FlatBtn}" Click="OpenDbBtn_Click" ToolTip="打开外置 devices.json 自由扩充"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Auto-dismissing Toast -->
+        <Border x:Name="StatusBanner" Grid.Row="1" Background="#10251E" BorderBrush="#1E4D3B" BorderThickness="1"
+                CornerRadius="8" Padding="12,7" Margin="0,0,0,12" Visibility="Collapsed">
+            <TextBlock x:Name="StatusBannerText" FontSize="12" Foreground="#6EE7B7" TextWrapping="Wrap"/>
+        </Border>
+
+        <!-- Connected Mice Cards -->
+        <ScrollViewer x:Name="DevicesView" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+            <StackPanel x:Name="DevicesPanel"/>
+        </ScrollViewer>
+
+        <!-- Raw Input Calibration Lab -->
+        <ScrollViewer x:Name="LabView" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0" Visibility="Collapsed">
+            <StackPanel>
+                <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Raw Input 通用实测实验室" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                        <TextBlock Text="任意鼠标免驱通用：直接晃动即可看实时/峰值回报率；点击“开始计距”并沿尺子滑动固定距离，即可测出真实物理 DPI 与双鼠偏差倍率。"
+                                   FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,5,0,12"/>
+
+                        <WrapPanel VerticalAlignment="Center">
+                            <TextBlock Text="滑动距离 (cm)" VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}" FontSize="12" Margin="0,0,8,0"/>
+                            <TextBox x:Name="DistanceCmInput" Text="10" Width="58" Style="{StaticResource DarkInput}" Margin="0,0,12,0"/>
+                            <Button x:Name="ToggleCountBtn" Content="开始计距" Style="{StaticResource AccentBtn}" Margin="0,0,8,0" Click="ToggleCountBtn_Click"/>
+                            <Button x:Name="ResetLabBtn" Content="清零" Style="{StaticResource FlatBtn}" Click="ResetLabBtn_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel x:Name="LabDevicesPanel"/>
+
+                <Border x:Name="RatioCard" Background="#102030" BorderBrush="#1D4E6B" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,2,0,0" Visibility="Collapsed">
+                    <TextBlock x:Name="RatioText" FontSize="12.5" Foreground="#BAE6FD" TextWrapping="Wrap"/>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Subtle Footer -->
+        <DockPanel Grid.Row="3" Margin="2,10,2,0">
+            <TextBlock Text="免驱直读 · USB 热插拔自动更新 · 写入自动回读校验" FontSize="11" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="FooterRightText" Text="v1.0" FontSize="11" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        </DockPanel>
+    </Grid>
+</Window>
