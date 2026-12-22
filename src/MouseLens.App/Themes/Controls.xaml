@@ -1,0 +1,561 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="clr-namespace:MouseLens.App.Infrastructure"
+                    xmlns:c="clr-namespace:MouseLens.App.Controls">
+
+    <!-- ═════════════════════════════ Buttons ═════════════════════════════
+         One template; variants only change the Skin palette.                  -->
+
+    <ControlTemplate x:Key="SkinnedButtonTemplate" TargetType="ButtonBase">
+        <Border x:Name="bd"
+                CornerRadius="{Binding (ui:Skin.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                Padding="{TemplateBinding Padding}"
+                SnapsToDevicePixels="True"
+                ui:Fx.Fill="{Binding (ui:Skin.Fill), RelativeSource={RelativeSource TemplatedParent}}"
+                ui:Fx.Stroke="{Binding (ui:Skin.Stroke), RelativeSource={RelativeSource TemplatedParent}}">
+            <ContentPresenter x:Name="cp"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              RecognizesAccessKey="True" />
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="bd" Property="ui:Fx.Fill" Value="{Binding (ui:Skin.FillHover), RelativeSource={RelativeSource TemplatedParent}}" />
+                <Setter TargetName="bd" Property="ui:Fx.Stroke" Value="{Binding (ui:Skin.StrokeHover), RelativeSource={RelativeSource TemplatedParent}}" />
+                <Setter Property="ui:Fx.TextColor" Value="{Binding (ui:Skin.TextHover), RelativeSource={RelativeSource Self}}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="ui:Fx.Fill" Value="{Binding (ui:Skin.FillPressed), RelativeSource={RelativeSource TemplatedParent}}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.4" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <Style x:Key="Btn.Base" TargetType="ButtonBase">
+        <Setter Property="Template" Value="{StaticResource SkinnedButtonTemplate}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="ui:Skin.CornerRadius" Value="{StaticResource RadiusControl}" />
+        <!-- Text colour lives on the control: logical content (e.g. a StackPanel) inherits from
+             the Button, not from the ContentPresenter. -->
+        <Setter Property="ui:Fx.TextColor" Value="{Binding (ui:Skin.Text), RelativeSource={RelativeSource Self}}" />
+    </Style>
+
+    <!-- Quiet secondary action -->
+    <Style x:Key="Btn.Ghost" TargetType="ButtonBase" BasedOn="{StaticResource Btn.Base}">
+        <Setter Property="ui:Skin.Fill" Value="{StaticResource FillGhostColor}" />
+        <Setter Property="ui:Skin.FillHover" Value="{StaticResource FillHoverColor}" />
+        <Setter Property="ui:Skin.FillPressed" Value="{StaticResource FillPressedColor}" />
+        <Setter Property="ui:Skin.Stroke" Value="{StaticResource LineColor}" />
+        <Setter Property="ui:Skin.StrokeHover" Value="{StaticResource LineStrongColor}" />
+        <Setter Property="ui:Skin.Text" Value="{StaticResource TextSecondaryColor}" />
+        <Setter Property="ui:Skin.TextHover" Value="{StaticResource TextPrimaryColor}" />
+    </Style>
+
+    <!-- The one primary action per surface -->
+    <Style x:Key="Btn.Primary" TargetType="ButtonBase" BasedOn="{StaticResource Btn.Base}">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="ui:Skin.Fill" Value="{StaticResource AccentColor}" />
+        <Setter Property="ui:Skin.FillHover" Value="{StaticResource AccentHoverColor}" />
+        <Setter Property="ui:Skin.FillPressed" Value="{StaticResource AccentPressedColor}" />
+        <Setter Property="ui:Skin.Stroke" Value="Transparent" />
+        <Setter Property="ui:Skin.StrokeHover" Value="Transparent" />
+        <Setter Property="ui:Skin.Text" Value="{StaticResource OnAccentColor}" />
+        <Setter Property="ui:Skin.TextHover" Value="{StaticResource OnAccentColor}" />
+    </Style>
+
+    <!-- Borderless icon button (toolbar) -->
+    <Style x:Key="Btn.Icon" TargetType="ButtonBase" BasedOn="{StaticResource Btn.Base}">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="ui:Skin.CornerRadius" Value="{StaticResource RadiusInner}" />
+        <Setter Property="ui:Skin.Fill" Value="{StaticResource FillGhostColor}" />
+        <Setter Property="ui:Skin.FillHover" Value="{StaticResource FillHoverColor}" />
+        <Setter Property="ui:Skin.FillPressed" Value="{StaticResource FillPressedColor}" />
+        <Setter Property="ui:Skin.Text" Value="{StaticResource TextSecondaryColor}" />
+        <Setter Property="ui:Skin.TextHover" Value="{StaticResource TextPrimaryColor}" />
+    </Style>
+
+    <!-- Small tag-like button (DPI presets, inline actions) -->
+    <Style x:Key="Btn.Chip" TargetType="ButtonBase" BasedOn="{StaticResource Btn.Base}">
+        <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <Setter Property="ui:Skin.CornerRadius" Value="{StaticResource RadiusInner}" />
+        <Setter Property="ui:Skin.Fill" Value="{StaticResource FillGhostColor}" />
+        <Setter Property="ui:Skin.FillHover" Value="{StaticResource FillHoverColor}" />
+        <Setter Property="ui:Skin.FillPressed" Value="{StaticResource FillPressedColor}" />
+        <Setter Property="ui:Skin.Stroke" Value="{StaticResource LineSubtleColor}" />
+        <Setter Property="ui:Skin.StrokeHover" Value="{StaticResource LineStrongColor}" />
+        <Setter Property="ui:Skin.Text" Value="{StaticResource TextTertiaryColor}" />
+        <Setter Property="ui:Skin.TextHover" Value="{StaticResource TextPrimaryColor}" />
+    </Style>
+
+    <!-- Text-only accent link -->
+    <Style x:Key="Btn.Link" TargetType="ButtonBase" BasedOn="{StaticResource Btn.Base}">
+        <Setter Property="Padding" Value="4,2" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="ui:Skin.CornerRadius" Value="{StaticResource RadiusSmall}" />
+        <Setter Property="ui:Skin.FillHover" Value="{StaticResource AccentSubtleColor}" />
+        <Setter Property="ui:Skin.FillPressed" Value="{StaticResource FillPressedColor}" />
+        <Setter Property="ui:Skin.Text" Value="{StaticResource AccentTextColor}" />
+        <Setter Property="ui:Skin.TextHover" Value="{StaticResource OnAccentColor}" />
+    </Style>
+
+    <!-- Title-bar caption buttons -->
+    <Style x:Key="Btn.Caption" TargetType="ButtonBase" BasedOn="{StaticResource Btn.Base}">
+        <Setter Property="Width" Value="46" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Cursor" Value="Arrow" />
+        <Setter Property="ui:Skin.CornerRadius" Value="0" />
+        <Setter Property="ui:Skin.FillHover" Value="{StaticResource FillHoverColor}" />
+        <Setter Property="ui:Skin.FillPressed" Value="{StaticResource FillPressedColor}" />
+        <Setter Property="ui:Skin.Text" Value="{StaticResource TextSecondaryColor}" />
+        <Setter Property="ui:Skin.TextHover" Value="{StaticResource TextPrimaryColor}" />
+    </Style>
+    <Style x:Key="Btn.CaptionClose" TargetType="ButtonBase" BasedOn="{StaticResource Btn.Caption}">
+        <Setter Property="ui:Skin.FillHover" Value="{StaticResource CloseHoverColor}" />
+        <Setter Property="ui:Skin.FillPressed" Value="#FFA52A1E" />
+        <Setter Property="ui:Skin.TextHover" Value="White" />
+    </Style>
+
+    <Style TargetType="RepeatButton" x:Key="Btn.Transparent">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Background="Transparent" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ═════════════════════════════ Switch ═════════════════════════════
+         Thumb travel is a spring (interruptible, slight overshoot); press squashes it. -->
+
+    <Style x:Key="Switch" TargetType="CheckBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextSecondaryColor}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Grid Background="Transparent">
+                        <StackPanel Orientation="Horizontal">
+                            <Border x:Name="track" Width="32" Height="18" CornerRadius="9" VerticalAlignment="Center"
+                                    ui:Fx.Fill="{StaticResource SwitchTrackOffColor}">
+                                <Border x:Name="thumb" Width="12" Height="12" CornerRadius="6"
+                                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,0,0,0"
+                                        RenderTransformOrigin="0.5,0.5"
+                                        ui:Fx.Fill="{StaticResource SwitchThumbOffColor}"
+                                        ui:Fx.SpringX="0" ui:Fx.SpringScale="1" />
+                            </Border>
+                            <ContentPresenter x:Name="cp" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="track" Property="ui:Fx.Fill" Value="{StaticResource AccentColor}" />
+                            <Setter TargetName="thumb" Property="ui:Fx.Fill" Value="{StaticResource OnAccentColor}" />
+                            <Setter TargetName="thumb" Property="ui:Fx.SpringX" Value="14" />
+                            <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextPrimaryColor}" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsChecked" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="track" Property="ui:Fx.Fill" Value="#2EFFFFFF" />
+                            <Setter TargetName="thumb" Property="ui:Fx.Fill" Value="{StaticResource TextPrimaryColor}" />
+                            <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextPrimaryColor}" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsChecked" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="track" Property="ui:Fx.Fill" Value="{StaticResource AccentHoverColor}" />
+                        </MultiTrigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="thumb" Property="ui:Fx.SpringScale" Value="0.82" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ═════════════════════════════ Inputs ═════════════════════════════ -->
+
+    <Style x:Key="Input" TargetType="TextBox">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}" />
+        <Setter Property="SelectionBrush" Value="{StaticResource AccentBrush}" />
+        <Setter Property="SelectionOpacity" Value="0.35" />
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="bd" CornerRadius="{StaticResource RadiusInner}"
+                            BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True"
+                            ui:Fx.Fill="{StaticResource InsetColor}"
+                            ui:Fx.Stroke="{StaticResource LineColor}">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                                      VerticalAlignment="Center" Focusable="False"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="ui:Fx.Stroke" Value="{StaticResource LineStrongColor}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="bd" Property="ui:Fx.Stroke" Value="{StaticResource AccentColor}" />
+                        </Trigger>
+                        <Trigger Property="ui:Skin.HasError" Value="True">
+                            <Setter TargetName="bd" Property="ui:Fx.Stroke" Value="{StaticResource DangerColor}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ═════════════════════════════ Slider ═════════════════════════════ -->
+
+    <Style x:Key="SliderThumb" TargetType="Thumb">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Grid Background="Transparent">
+                        <Ellipse x:Name="knob" Width="14" Height="14" RenderTransformOrigin="0.5,0.5"
+                                 Fill="{StaticResource OnAccentBrush}" ui:Fx.SpringScale="1" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="knob" Property="ui:Fx.SpringScale" Value="1.15" />
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="knob" Property="ui:Fx.SpringScale" Value="1.25" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="Slider" TargetType="Slider">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="IsMoveToPointEnabled" Value="True" />
+        <Setter Property="IsSelectionRangeEnabled" Value="True" />
+        <Setter Property="SelectionStart" Value="{Binding Minimum, RelativeSource={RelativeSource Self}}" />
+        <Setter Property="SelectionEnd" Value="{Binding Value, RelativeSource={RelativeSource Self}}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid Height="24" Background="Transparent" SnapsToDevicePixels="True">
+                        <Border x:Name="rail" Height="4" CornerRadius="2" Margin="8,0" VerticalAlignment="Center"
+                                ui:Fx.Fill="{StaticResource FillSelectedColor}" />
+                        <Canvas Height="4" VerticalAlignment="Center" ClipToBounds="False">
+                            <Rectangle x:Name="PART_SelectionRange" Height="4" RadiusX="2" RadiusY="2"
+                                       ui:Fx.Fill="{StaticResource AccentColor}" />
+                        </Canvas>
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource Btn.Transparent}" Command="{x:Static Slider.DecreaseLarge}" />
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource Btn.Transparent}" Command="{x:Static Slider.IncreaseLarge}" />
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Style="{StaticResource SliderThumb}" />
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="rail" Property="ui:Fx.Fill" Value="#24FFFFFF" />
+                            <Setter TargetName="PART_SelectionRange" Property="ui:Fx.Fill" Value="{StaticResource AccentHoverColor}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ═════════════════════════════ Segmented ═════════════════════════════ -->
+
+    <Style x:Key="SegmentedItem" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextTertiaryColor}" />
+        <Setter Property="Padding" Value="12,4" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="bd" Background="Transparent" Padding="{TemplateBinding Padding}" CornerRadius="{StaticResource RadiusInner}">
+                        <ContentPresenter x:Name="cp"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextSecondaryColor}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextPrimaryColor}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="c:Segmented">
+        <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+        <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Cycle" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource SegmentedItem}" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:Segmented">
+                    <Border Background="{StaticResource InsetBrush}" BorderBrush="{StaticResource LineSubtleBrush}"
+                            BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" Padding="2" SnapsToDevicePixels="True">
+                        <Grid>
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" VerticalAlignment="Top" Opacity="0"
+                                    CornerRadius="{StaticResource RadiusInner}" Background="{StaticResource FillSelectedBrush}"
+                                    BorderBrush="{StaticResource LineSubtleBrush}" BorderThickness="1" />
+                            <ItemsPresenter />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ═════════════════════════════ ScrollViewer ═════════════════════════════
+         Overlay scrollbar: never steals layout width, so content does not shift. -->
+
+    <Style TargetType="ScrollBar">
+        <Setter Property="Width" Value="10" />
+        <Setter Property="MinWidth" Value="10" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Grid Background="Transparent">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border x:Name="t" CornerRadius="3" Margin="3,2" ui:Fx.Fill="#1FFFFFFF" />
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="t" Property="ui:Fx.Fill" Value="#38FFFFFF" />
+                                                </Trigger>
+                                                <Trigger Property="IsDragging" Value="True">
+                                                    <Setter TargetName="t" Property="ui:Fx.Fill" Value="#4DFFFFFF" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="OverlayScroll" TargetType="ScrollViewer">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollViewer">
+                    <Grid>
+                        <ScrollContentPresenter CanContentScroll="{TemplateBinding CanContentScroll}" />
+                        <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Margin="0,0,4,0"
+                                   Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                                   Value="{TemplateBinding VerticalOffset}"
+                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ═════════════════════════════ Menus & tooltips ═════════════════════════════ -->
+
+    <Style TargetType="ContextMenu">
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="MinWidth" Value="208" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusControl}" Padding="4" SnapsToDevicePixels="True">
+                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="MenuItem">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextSecondaryColor}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="bd" Height="30" Padding="8,0,10,0" CornerRadius="{StaticResource RadiusInner}"
+                            ui:Fx.Fill="{StaticResource FillGhostColor}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ContentPresenter x:Name="icon" ContentSource="Icon" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                            <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Margin="16,0,0,0"
+                                       VerticalAlignment="Center" Style="{StaticResource Text.Kbd}" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="bd" Property="ui:Fx.Fill" Value="{StaticResource FillHoverColor}" />
+                            <Setter Property="ui:Fx.TextColor" Value="{StaticResource TextPrimaryColor}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="Separator" x:Key="{x:Static MenuItem.SeparatorStyleKey}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Separator">
+                    <Border Height="1" Margin="4,4" Background="{StaticResource LineSubtleBrush}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ToolTip">
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusInner}" Padding="8,5" SnapsToDevicePixels="True">
+                        <ContentPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ═════════════════════════════ Surfaces ═════════════════════════════ -->
+
+    <Style x:Key="Card" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="ui:Fx.Stroke" Value="{StaticResource LineSubtleColor}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="ui:Fx.Stroke" Value="{StaticResource LineColor}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Divider" TargetType="Border">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{StaticResource LineSubtleBrush}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+
+    <Style x:Key="Badge" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource FillSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource LineSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}" />
+        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextElement.FontSize" Value="{StaticResource FontCaption}" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+
+    <Style x:Key="Kbd" TargetType="Border">
+        <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}" />
+        <Setter Property="Padding" Value="5,0,5,1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextElement.FontSize" Value="10.5" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource TextTertiaryBrush}" />
+    </Style>
+</ResourceDictionary>
