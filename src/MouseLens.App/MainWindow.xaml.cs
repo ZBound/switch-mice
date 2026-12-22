@@ -23,6 +23,7 @@ public partial class MainWindow : Window
 
     private readonly MainViewModel _vm;
     private readonly bool _allowMica;
+    private bool _micaOn;
 
     public MainWindow(MainViewModel vm, bool allowMica)
     {
@@ -44,6 +45,8 @@ public partial class MainWindow : Window
             // Mica shows through a translucent base; surfaces are alpha layers, so the ramp holds.
             Background = Brushes.Transparent;
             Root.Background = new SolidColorBrush((Color)FindResource("BaseMicaTintColor"));
+            WindowEffects.HideNativeCaption(hwnd);
+            _micaOn = true;
         }
 
         HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
@@ -53,6 +56,8 @@ public partial class MainWindow : Window
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (_micaOn) WindowEffects.KeepNativeCaptionHidden(msg, wParam, lParam);
+
         if (msg == WM_INPUT)
         {
             _vm.Lab.ProcessInput(msg, lParam);
@@ -76,6 +81,17 @@ public partial class MainWindow : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         bool typing = Keyboard.FocusedElement is TextBox;
+
+        // Without WS_SYSMENU (see WindowEffects.HideNativeCaption) Windows no longer opens
+        // the system menu on Alt+Space, so open it ourselves under the brand mark.
+        // Key.System means the key arrived as WM_SYSKEYDOWN, i.e. with Alt held.
+        if (e.Key == Key.System && e.SystemKey == Key.Space
+            && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Windows)) == 0)
+        {
+            ShowSystemMenuAt(new Point(12, 40));
+            e.Handled = true;
+            return;
+        }
 
         // Space starts / stops distance counting without moving the mouse to a button.
         if (e.Key == Key.Space && _vm.IsLabTab && !typing && Keyboard.Modifiers == ModifierKeys.None)
@@ -108,6 +124,14 @@ public partial class MainWindow : Window
         menu.HorizontalOffset = 0;
         menu.VerticalOffset = 4;
         menu.IsOpen = true;
+    }
+
+    private void ShowSystemMenuAt(Point local)
+    {
+        // SystemCommands wants logical screen coordinates; PointToScreen returns device pixels.
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var screen = PointToScreen(local);
+        SystemCommands.ShowSystemMenu(this, new Point(screen.X / dpi.DpiScaleX, screen.Y / dpi.DpiScaleY));
     }
 
     private void ToastHost_MouseEnter(object sender, MouseEventArgs e) => _vm.Toast.Pause();
