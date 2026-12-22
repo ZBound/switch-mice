@@ -225,6 +225,18 @@ public static class Fx
         }
         else
         {
+            // Hidden again before it ever showed (e.g. shown and hidden within one frame):
+            // collapse now, or the invisible element holds its space for the whole fade.
+            if (collapse && el.Opacity < 0.02)
+            {
+                el.BeginAnimation(UIElement.OpacityProperty, null);
+                translate.BeginAnimation(TranslateTransform.YProperty, null);
+                el.Opacity = 0;
+                translate.Y = offset;
+                el.Visibility = Visibility.Collapsed;
+                return;
+            }
+
             var fade = new DoubleAnimation(0, Motion.Fast) { EasingFunction = Motion.Exit };
             if (collapse)
                 fade.Completed += (_, _) =>

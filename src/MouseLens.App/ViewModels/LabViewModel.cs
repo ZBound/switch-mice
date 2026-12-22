@@ -144,13 +144,15 @@ public sealed class LabViewModel : ObservableObject
                 : "计距完成 · 位移过小，请滑动更长距离", ToastKind.Success);
     }
 
+    /// <summary>
+    /// Zeroes peaks, distance and comparisons in place. Rows are kept (the trackers survive a
+    /// reset, so clearing the list only made every row leave and re-enter in the same frame —
+    /// and flashed the "waiting" card in between), and so is the chosen reference mouse.
+    /// </summary>
     private void Reset()
     {
         if (_isCounting) StopCounting(announce: false);
         _lab.ResetMeasurements();
-        Devices.Clear();
-        _referenceKey = "";
-        OnPropertyChanged(nameof(HasDevices));
         Tick();
     }
 
